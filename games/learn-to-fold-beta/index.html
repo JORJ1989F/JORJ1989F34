@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../shared/gamekit.js" data-game="learn-to-fold-beta" data-kind="app" data-levels="open" data-esc="1" data-look="tab:hide"></script>
+<script src="../shared/hubpad.js" data-app="learn-to-fold-beta"></script>
+<title>Learn to Fold Beta</title>
+<meta name="description" content="Origami step by step on realistic paper: see the fold line, watch the fold, copy it with your own sheet.">
+<!-- Produced by Jack Orville Rose Jr -->
+<meta name="author" content="Produced by Jack Orville Rose Jr">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 2h28v28H2z' fill='%23fcfcfa' stroke='%231c2733' stroke-width='2'/%3E%3Cpath d='M2 30 30 2' stroke='%231f55c4' stroke-width='3' stroke-dasharray='5 3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <header id="top" class="band">
+    <div id="mast"><h1>Learn to Fold</h1><button class="kit" title="Sound, picture and controller settings (F1)">Settings</button><p id="sum" aria-live="polite">Putting the models on the shelves</p></div>
+    <div id="kinds" role="group" aria-label="What to show"></div>
+    <div id="lev" role="group" aria-label="Difficulty"></div>
+  </header>
+  <div id="find" class="band">
+    <input id="q" type="search" placeholder="Find a crane, a box, a frog" aria-label="Search by name, animal, base or fold" autocomplete="off" enterkeyhint="search">
+    <button id="shelf" aria-expanded="false" aria-controls="go"><span id="where">Shelves</span></button>
+    <button id="lucky">Pick one for me</button>
+    <div id="go" role="group" aria-label="Go to a shelf" data-esc-first hidden></div>
+  </div>
+  <div id="trouble" class="band" role="alert" hidden><p></p><button id="again">Try again</button></div>
+  <div id="shelves"></div>
+  <div class="band" id="none" hidden><p></p><button id="clear">Show everything</button></div>
+</main>
+
+<main id="build" hidden>
+<section id="lesson" aria-label="Folding lesson">
+  <div id="table">
+    <div id="stage">
+      <canvas id="view" role="img" aria-label="Paper on a table"></canvas>
+      <svg id="marks" aria-hidden="true"></svg>
+      <div id="corner"><button id="reset" hidden>Straighten the view</button><button id="full" aria-pressed="false">Full screen</button></div>
+      <p id="wait" role="status">Laying out the paper</p>
+    </div>
+    <div id="strip" role="group" aria-label="Every step"></div>
+  </div>
+
+  <div id="panel">
+    <div id="nav"><button id="home2"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2 5 8l6 6"/></svg>All the shelves</button><button id="back" hidden></button><button class="kit" title="Sound, picture and controller settings (F1)">Settings</button></div>
+    <header id="title"><h1 id="name">Dog</h1><p id="about"></p></header>
+
+    <div id="now" aria-live="polite"><p id="count"></p><div><h2 id="say"></h2><p id="hint"></p><div id="refs"></div></div></div>
+
+    <div id="ctl">
+      <button id="prev" title="Left arrow key">Back</button>
+      <button id="next" title="Right arrow key">Fold this step</button>
+      <button id="play" title="Space bar">Play</button>
+    </div>
+    <input type="range" id="bar" min="0" max="7" step="0.001" value="0" aria-label="Step">
+
+    <div id="sheet">
+      <figure id="opened"><svg id="crease" role="img" aria-label="Your sheet, opened out"></svg><figcaption><b>Your sheet, opened out</b><span id="made"></span></figcaption></figure>
+      <div id="pack"><div id="papers" role="group" aria-label="Paper"></div><p><b>Paper</b><span id="pname"></span></p></div>
+    </div>
+
+    <div id="opts">
+      <button class="tick" id="lines" aria-pressed="true">Show the fold lines</button>
+      <button class="tick" id="wait1" aria-pressed="false">Stop after each fold</button>
+      <button class="tick" id="loop" aria-pressed="false">Repeat this fold</button>
+      <div class="row"><span id="t-speed">Speed</span><div id="speed" role="group" aria-labelledby="t-speed">
+        <button data-v=".55"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M12 3v10l7-5z"/></svg>Slow</button>
+        <button data-v="1"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M8 3v10l7-5zM16 3v10l7-5z"/></svg>Normal</button>
+        <button data-v="2"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M4 3v10l7-5zM12 3v10l7-5zM20 3v10l7-5z"/></svg>Fast</button></div></div>
+      <div class="row"><span id="t-sharp">Picture</span><div id="sharp" role="group" aria-labelledby="t-sharp">
+        <button data-v="fast" title="Runs best on older computers and phones"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M5 16V12h5V8h5V4h5V0h5v16z"/></svg>Lighter</button>
+        <button data-v="auto" title="Matches your screen"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M5 16v-2h2v-2h3v-2h2V8h3V6h2V4h3V2h2V0h3v16z"/></svg>Auto</button>
+        <button data-v="4k" title="Needs a strong graphics card"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M5 16 25 0v16z"/></svg>4K</button></div></div>
+    </div>
+
+    <details id="keyfold" hidden><summary>The hardest fold in this one</summary><p></p></details>
+    <p id="facts" hidden></p>
+
+    <dl id="key" aria-label="What the lines mean">
+      <div><dt><svg viewBox="0 0 64 28" class="k-v"><path d="M2 14h60" stroke-dasharray="9 7"/></svg></dt><dd><b>Fold toward you</b> along blue dashes.</dd></div>
+      <div><dt><svg viewBox="0 0 64 28" class="k-m"><path d="M2 14h60" stroke-dasharray="11 6 .1 6 .1 6"/></svg></dt><dd><b>Fold away from you</b> along red dashes with dots. The flap goes behind.</dd></div>
+      <div><dt><svg viewBox="0 0 64 28" class="k-c"><path d="M2 14h60"/></svg></dt><dd><b>Cut</b> along a solid line.</dd></div>
+      <div><dt><svg viewBox="0 0 64 28" class="k-v"><path d="M10 22C18 4 40 2 50 13"/><path class="f" d="M56 23 45 16l12-7z"/><circle class="f" cx="9" cy="22" r="4.500"/></svg></dt><dd><b>Bring the dot to the ring.</b> The arrow is the way the paper travels.</dd></div>
+      <div><dt><svg viewBox="0 0 64 28" class="k-c"><path d="M4 17c13 12 34 11 43-3 5-9-9-14-14-6-4 7 6 14 18 9"/><path class="f" d="M62 14 50 11l3 11z"/></svg></dt><dd><b>Turn the whole model over</b>, like a page.</dd></div>
+    </dl>
+
+    <div id="need">
+      <h2>Before you start</h2>
+      <p>Use a square of thin paper. Origami paper is 6 in (15 cm) wide, colored on one side and white on the other. Bigger is easier for your first tries.</p>
+      <p>With printer paper, fold one top corner across until its edge lies along the side, then cut off the strip that is left over. Open it and you have a square.</p>
+      <p>Line up each fold first and hold it still. Then press from the middle out to the ends, and run a fingernail along it to make it sharp.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="fold.js"></script>
+<script src="models.js"></script>
+<script src="planes.js"></script>
+<script src="dsl.js"></script>
+<script src="techs.js"></script>
+<script src="origami.js"></script>
+<script src="prints.js"></script>
+<script src="sheets.js"></script>
+<script src="library.js"></script>
+<script src="paper.js"></script>
+<script src="stage.js"></script>
+<script src="sims.js"></script>
+<script src="cuts.js"></script>
+<script src="app.js"></script>
+<script src="../shared/stamp.js" data-updated="2026-12-28 11:45 ET" defer></script>
+</body>
+</html>
