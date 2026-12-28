@@ -1,6 +1,6 @@
 # How Learn to Fold Beta looks, and why
 
-**What it does:** shows how to fold about 1,100 origami models, airplanes and techniques, one step at a time, on realistic paper that you copy with your own sheet.
+**What it does:** shows how to fold about 1,200 origami models, airplanes and techniques, one step at a time, on realistic paper that you copy with your own sheet.
 **Who uses it:** children and adults at a table with both hands on a piece of paper, and a phone, tablet or laptop propped up beside it.
 **Feels like:** the printed instruction leaflet inside a packet of origami paper, lying next to your sheet on an oak table.
 **Kept from the original:** every model and feature, the bookcase, the oak table, the paper itself, and what you have finished.

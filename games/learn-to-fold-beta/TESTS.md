@@ -1,8 +1,8 @@
 # Test results, December 28, 2026
 
-**Original: 107 of 131 passed. Beta: 143 of 143 passed** (the same 131 checks, plus 12 for the Beta alone).
+**Original: 107 of 131 passed. Beta: 144 of 144 passed** (the same 131 checks, plus 13 for the Beta alone).
 
-The original is `JORJ1989F01/games/learn-to-fold` as it was at 7:09 AM that day. It has been worked on since, and some of the problems below are now fixed there too.
+The original is `JORJ1989F01/games/learn-to-fold` as it was at 7:09 AM that day. It has been worked on since, and some of the problems below are now fixed there too. The Beta column is the version with everything the original had at 1:45 PM: 1,118 models, 100 techniques, the Fun for kids shelf and the airplane papers.
 
 ## What it needs to run
 
@@ -14,7 +14,7 @@ Measured, not guessed. Graphics memory is the peak while a lesson opens.
 | Graphics memory, laptop 1440 x 900, automatic | 436 MB | 268 MB |
 | Graphics memory, laptop with a double-density screen | 556 MB | 435 MB |
 | Graphics memory, 4K picture | 1291 MB | 799 MB |
-| Browser memory with one lesson open | 16 MB | 16 MB |
+| Browser memory with one lesson open | 16 MB | 18 MB |
 | Kept for every model opened | 4.6 MB | under 0.1 MB |
 
 | Level | Needs | Picture setting |
@@ -33,14 +33,14 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 | 1 | Start page opens with no script errors | Pass | Pass |
 | 2 | No missing files (404s) | Pass | Pass |
 | 3 | Nothing is loaded from the internet | Pass | Pass |
-| 4 | Shelves appear within 5 seconds | Pass: 0.3 s | Pass: 0.2 s |
-| 5 | Every model is on the shelves (1,000 or more) | Pass: 1102 | Pass: 1102 |
+| 4 | Shelves appear within 5 seconds | Pass: 0.3 s | Pass: 0.3 s |
+| 5 | Every model is on the shelves (1,000 or more) | Pass: 1102 | Pass: 1250 |
 | 6 | No 3D engine is started just to browse | Pass: 0 | Pass: 0 |
 | 7 | Shelf pictures load only when near the screen | Pass: 10 picture files | Pass: 10 picture files |
-| 8 | First visit downloads under 6 MB | Pass: 3.5 MB | Pass: 5.6 MB |
-| 9 | Start page under 5,000 elements | Pass: 3731 | Pass: 3724 |
+| 8 | First visit downloads under 6 MB | Pass: 3.5 MB | Pass: 5.2 MB |
+| 9 | Start page under 5,000 elements | Pass: 3731 | Pass: 4192 |
 | 10 | Fonts load | Pass | Pass |
-| 11 | Browser memory after loading under 60 MB | Pass: 8 MB | Pass: 8 MB |
+| 11 | Browser memory after loading under 60 MB | Pass: 8 MB | Pass: 10 MB |
 | 12 | "Last updated" stamp is shown at 8pt, bottom right | **FAIL** | Pass |
 
 ## Idle and loops
@@ -54,7 +54,7 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 
 | # | Check | Original | Beta |
 |---|---|---|---|
-| 15 | 42 searches leave no extra elements | Pass: 3731 to 3731 | Pass: 3724 to 3724 |
+| 15 | 42 searches leave no extra elements | Pass: 3731 to 3731 | Pass: 4192 to 4192 |
 | 16 | 42 searches leave no extra event listeners | Pass: 0 | Pass: 0 |
 
 ## Idle and loops
@@ -88,24 +88,24 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 
 | # | Check | Original | Beta |
 |---|---|---|---|
-| 29 | Opening 39 more models does not fill up memory (under 1.5 MB each) | **FAIL**: 20 MB to 200 MB, 4.6 MB kept for each model | Pass: 20 MB to 22 MB, 0.0 MB kept for each model |
-| 30 | Projected memory after opening all 1,085 stays under 400 MB | **FAIL**: 5040 MB | Pass: 68 MB |
-| 31 | No page elements left behind by 39 models | Pass: 3791 to 3791 | Pass: 3806 to 3806 |
+| 29 | Opening 39 more models does not fill up memory (under 1.5 MB each) | **FAIL**: 20 MB to 200 MB, 4.6 MB kept for each model | Pass: 21 MB to 23 MB, 0.0 MB kept for each model |
+| 30 | Projected memory after opening all 1,085 stays under 400 MB | **FAIL**: 5040 MB | Pass: 72 MB |
+| 31 | No page elements left behind by 39 models | Pass: 3791 to 3791 | Pass: 4274 to 4274 |
 | 32 | No event listeners left behind | Pass: 0 | Pass: 0 |
-| 33 | No textures left behind on the graphics chip | Pass: 21 to 21 | Pass: 21 to 21 |
+| 33 | No textures left behind on the graphics chip | Pass: 21 to 21 | Pass: 21 to 22 |
 | 34 | No buffers left behind on the graphics chip | Pass: 12 to 12 | Pass: 12 to 12 |
 | 35 | No framebuffers left behind | Pass: 10 to 10 | Pass: 10 to 10 |
 | 36 | Only two 3D contexts, however many models are opened | Pass: 2 | Pass: 2 |
 | 37 | Graphics memory does not grow | Pass: 100 to 100 MB | Pass: 81 to 81 MB |
 | 38 | No script errors across 39 models | Pass | Pass |
 | 39 | Trying all papers keeps under 60 MB of pictures | **FAIL**: 13 papers, 67 MB kept | Pass: 13 papers, 17 MB kept |
-| 40 | 10 trips to full screen leave no textures behind | Pass: 21 to 21 | Pass: 21 to 21 |
+| 40 | 10 trips to full screen leave no textures behind | Pass: 21 to 21 | Pass: 22 to 22 |
 | 41 | 16 window resizes leave no textures behind | Pass: 0 | Pass: 0 |
 | 42 | 10 quality changes leave nothing behind | Pass: 0 | Pass: 0 |
-| 43 | 15 trips between shelves and table: memory steady | Pass: 200 to 200 MB | Pass: 22 to 22 MB |
+| 43 | 15 trips between shelves and table: memory steady | Pass: 200 to 200 MB | Pass: 23 to 23 MB |
 | 44 | 15 trips: page size steady | Pass: 0 | Pass: 0 |
 | 45 | 15 trips: listeners steady | Pass: 0 | Pass: 0 |
-| 46 | 20 seconds of a repeating fold: memory steady | Pass: 200 to 200 MB | Pass: 22 to 22 MB |
+| 46 | 20 seconds of a repeating fold: memory steady | Pass: 200 to 200 MB | Pass: 23 to 24 MB |
 | 47 | No script errors in the whole memory run | Pass | Pass |
 
 ## Crash and recovery
@@ -130,9 +130,9 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 | 63 | Saving blocked by the browser | Pass: opened | Pass: opened |
 | 64 | Storage full | Pass: fine | Pass: fine |
 | 65 | No 3D support: a clear message, and the app keeps working | Pass: This browser cannot draw the 3D paper. Try a recent version of Chrome, Edge, Safari or Firefox. | Pass: This browser cannot draw the 3D paper. The words for every step still work. For the picture, try a recent version of Chrome, Edge, Safari or Firefox. |
-| 66 | Graphics chip reset while a lesson is open: picture comes back | Pass: 655 draw calls after recovery | Pass: 924 draw calls after recovery |
+| 66 | Graphics chip reset while a lesson is open: picture comes back | Pass: 655 draw calls after recovery | Pass: 910 draw calls after recovery |
 | 67 | Graphics chip reset while resting: redraws by itself | Pass: 32 draw calls, picture contrast 470 | Pass: 32 draw calls, picture contrast 461 |
-| 68 | One data file fails: the rest still load and the person is told | **FAIL**: 0 models shown, person told: False | Pass: 602 models shown, person told: True |
+| 68 | One data file fails: the rest still load and the person is told | **FAIL**: 0 models shown, person told: False | Pass: 750 models shown, person told: True |
 | 69 | A fold file fails to load: the lesson still opens | Pass: opened without that movement | Pass: opened without that movement |
 | 70 | Table picture missing | Pass: plain table | Pass: plain table |
 | 71 | 100 very fast button presses | Pass: at 2.3 | Pass: at 2.3 |
@@ -140,7 +140,7 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 | 73 | Window from tiny to huge and back | Pass: fine | Pass: fine |
 | 74 | Escape leaves full screen on devices without a real full screen | **FAIL**: opened the pause menu instead | Pass: left full screen |
 | 75 | Strange search text, then Surprise me with no results | Pass: says nothing matches | Pass: says nothing matches |
-| 76 | Pause menu freezes the lesson and lets it go on | Pass: stopped at 0.70, after menu 1.38, 0 draw calls a second behind the menu | Pass: stopped at 0.67, after menu 1.38, 0 draw calls a second behind the menu |
+| 76 | Pause menu freezes the lesson and lets it go on | Pass: stopped at 0.70, after menu 1.38, 0 draw calls a second behind the menu | Pass: stopped at 0.70, after menu 1.41, 0 draw calls a second behind the menu |
 | 77 | A touch that ends outside the window does not jam the table | **FAIL**: table stuck: a lost touch blocks turning | Pass: turning works |
 
 ## Features
@@ -149,14 +149,14 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 |---|---|---|---|
 | 78 | Search finds the crane first | Pass: 4 | Pass: 4 |
 | 79 | Shelf filter: start | Pass: 100 | Pass: 100 |
-| 80 | Shelf filter: plans | Pass: 491 | Pass: 491 |
+| 80 | Shelf filter: plans | Pass: 491 | Pass: 607 |
 | 81 | Shelf filter: techs | Pass: 100 | Pass: 100 |
 | 82 | Shelf filter: planes | Pass: 500 | Pass: 500 |
-| 83 | Shelf filter: all | Pass: 1102 | Pass: 1102 |
+| 83 | Shelf filter: all | Pass: 1102 | Pass: 1250 |
 | 84 | Difficulty filter: Hard | Pass: 181 | Pass: 181 |
-| 85 | Go to a shelf | Pass: 8261 | Pass: 8240 |
+| 85 | Go to a shelf | Pass: 8261 | Pass: 9269 |
 | 86 | A tapped model starts folding by itself | Pass | Pass |
-| 87 | Back to the same place on the shelves | Pass: 8261 and 8261 | Pass: 8240 and 8240 |
+| 87 | Back to the same place on the shelves | Pass: 8261 and 8261 | Pass: 9269 and 9269 |
 | 88 | Surprise me opens a lesson | Pass | Pass |
 | 89 | Next folds one step and stops | Pass: 1 | Pass: 1 |
 | 90 | Previous goes back a step | Pass: 0 | Pass: 0 |
@@ -165,9 +165,9 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 | 93 | Step pictures jump to a step | Pass: 5 | Pass: 5 |
 | 94 | Every step has a picture | Pass | Pass |
 | 95 | Stop after each fold | Pass: 1 | Pass: 1 |
-| 96 | Repeat this fold | Pass: 2.993 | Pass: 2.084 |
+| 96 | Repeat this fold | Pass: 2.993 | Pass: 2.037 |
 | 97 | Fold lines on and off | Pass | Pass |
-| 98 | Three speeds, and fast really is faster | Pass: 0.101, 0.184, 0.368 | Pass: 0.1, 0.183, 0.356 |
+| 98 | Three speeds, and fast really is faster | Pass: 0.101, 0.184, 0.368 | Pass: 0.1, 0.183, 0.355 |
 | 99 | Picture quality choices change the picture size | Pass: 597, 3840 | Pass: 620, 3840 |
 | 100 | Paper colour changes and is remembered | Pass | Pass |
 | 101 | Drag turns the table, and Reset view appears | Pass | Pass |
@@ -175,7 +175,7 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 | 103 | Full screen on and off | Pass | Pass |
 | 104 | Keyboard: Right arrow, Left arrow, Space | Pass | Pass |
 | 105 | Finishing a model marks it as folded | Pass: Finished | Pass: Finished |
-| 106 | A technique named in a step opens, and Back returns to the step | Pass: Croissant step 1 to Rolling fold and back | Pass: Croissant step 1 to Rolling fold and back |
+| 106 | A technique named in a step opens, and Back returns to the step | Pass: Croissant step 1 to Rolling fold and back | Pass: Cat-or-dog picture step 2 to Precrease and back |
 | 107 | Browser title names the model | Pass: Dog, step by step | Pass: Dog, step by step |
 | 108 | No script errors in the whole feature run | Pass | Pass |
 | 109 | Reload opens the same model | Pass | Pass |
@@ -210,24 +210,25 @@ The levels are worked out from the memory figures. Frame rate was not measured o
 | 128 | Graphics memory, laptop 1440 x 900, automatic, under 320 MB | **FAIL**: 436 MB | Pass: 268 MB |
 | 129 | Graphics memory, laptop with a double-density screen, under 560 MB | Pass: 556 MB | Pass: 435 MB |
 | 130 | Graphics memory, 4K picture, under 900 MB | **FAIL**: 1291 MB | Pass: 799 MB |
-| 131 | Browser memory with one lesson open under 90 MB | Pass: 16 MB | Pass: 16 MB |
+| 131 | Browser memory with one lesson open under 90 MB | Pass: 16 MB | Pass: 18 MB |
 
 ## Only in the Beta
 
 | # | Check | Beta |
 |---|---|---|
-| 132 | Progress from the original is carried over, and the original is untouched | Pass: 1,002 models and 100 techniques. Tap one to start. You have folded 2. |
+| 132 | Progress from the original is carried over, and the original is untouched | Pass: 1,118 models and 100 techniques. Tap one to start. You have folded 2. |
 | 133 | Paper chosen in the original is kept | Pass |
 | 134 | Tapping a crease goes to the step that makes it | Pass |
 | 135 | That crease is the colored one | Pass |
-| 136 | Crease map draws for 20 models across every shelf | Pass |
+| 136 | Crease map draws for 23 models across every shelf | Pass |
 | 137 | Controller: plugging one in wakes it up and it can move and choose | Pass: 0 loops a second without one, then focus on BUTTON |
-| 138 | Try again brings back a file that failed | Pass: 602 to 1102 models |
-| 139 | All 1,102 models build without an error | Pass |
-| 140 | All 49,542 paper positions have valid shapes | Pass |
-| 141 | Every step has a move and an instruction | Pass |
-| 142 | No fold file is missing | Pass |
-| 143 | Models come out the same when they are folded again after leaving memory | Pass |
+| 138 | Fast full screen on and off never leaves the browser and the page disagreeing | Pass: False, False |
+| 139 | Try again brings back a file that failed | Pass: 750 to 1250 models |
+| 140 | All 1,218 models build without an error | Pass |
+| 141 | All 55,800 paper positions have valid shapes | Pass |
+| 142 | Every step has a move and an instruction | Pass |
+| 143 | No fold file is missing | Pass |
+| 144 | Models come out the same when they are folded again after leaving memory | Pass |
 
 ## Not tested
 

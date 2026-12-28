@@ -26,3 +26,7 @@ Finished models are remembered in this browser.
 Font: Zen Kaku Gothic New, under the SIL Open Font License (`fonts/`). The oak table picture is public domain (CC0).
 
 Produced by Jack Orville Rose Jr
+
+## Before every push
+
+Run `python3 tools/stamp.py`. It marks every file with its contents, so that browsers fetch what changed, and sets the "last updated" time.

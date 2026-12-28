@@ -75,7 +75,7 @@ class Sheet {
         const e = E[i], m = A[e.i === k ? e.j : e.i]; if (!live[m]) continue; if (m !== f && !same(S[f].T, S[m].T)) { const z1 = lift(m, a, b), r = clamp(.5 * Math.abs(z1 - z0) + .0012, .0014, .0045); if (D[i] < r) { const q = 1 - D[i] / r; h += Math.max(-.34 * THICK, Math.min(.34 * THICK, (z1 - z0) * .4)) * (1 - Math.sqrt(1 - q * q)); } }
         else if (!one && s >= e.from) { const q = D[i] / NEAR; if (q < 1) { const am = .5 * THICK * e.wt; h += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } }
       }
-      const r = Math.hypot(a, b); z[v] = h + .0011 * (1 + Math.sin(a * 5.3 + 1.1) * Math.cos(b * 4.4 - .6)) + .02 * Math.max(0, r - .42) ** 2 + .0004;
+      const r = Math.hypot(a, b); z[v] = h + .0011 * (1 + Math.sin(a * 5.3 + 1.1) * Math.cos(b * 4.4 - .6)) + .02 * (this.oldFar ? Math.max(0, r - .42) : Math.min(.35, Math.max(0, r - .42))) ** 2 + .0004;
     }
     return left, this.rest[s] = { x, y, z, box: bx };
   }
@@ -113,18 +113,18 @@ class Sheet {
     for (let v = 0; v < this.n; v++) { const c = C[this.k[v]]; if (on[c]) continue; if (Math.abs(E[3 * v] - F.x[v]) + Math.abs(E[3 * v + 1] - F.y[v]) + Math.abs(E[3 * v + 2] - F.z[v]) > .004) { on[c] = 1; any = true; } } const S = this.g.states[ph.b], up = this.anc(ph.b); return this.end[i] = any ? { on, pos: E, soft: ph.soft || null, sim: (ph.kind === 'sim' && ph.pose) || !!(prev && prev.sim), gone: this.F.map((_, k) => !!S[up[k]].gone) } : null;
   }
   keep(ph, t) {
-    if (ph.i === undefined) this.g.phases.forEach((p, i) => p.i = i); const prev = ph.reset ? null : this.ends(ph.i - 1); if (!prev && ph.kind !== 'warp') { ph.soft = ph.pose ? null : []; return; } const o = this.pos, n = this.n, C = this.parts(), tt = ph.rev ? 1 - t : t;
+    if (ph.i === undefined) this.g.phases.forEach((p, i) => p.i = i); /* back: a bend played backwards */ const prev = ph.reset ? null : this.ends((ph.back ? ph.back.i : ph.i) - 1); if (!prev && ph.kind !== 'warp') { ph.soft = ph.pose ? null : []; return; } const o = this.pos, n = this.n, C = this.parts(), tt = ph.rev || ph.back ? 1 - t : t;
     /* only bends so far, and nothing that would move them off their lines: bend the new shape in the same way */
     const list = !prev ? [] : prev.soft, plain = list && !ph.pose && !['turn', 'rot', 'miura'].includes(ph.kind) && !(ph.kind === 'slide' && list.some(([q, w]) => { this.mask(q, w); const S = this.g.states[ph.a], up = this.anc(ph.a); return this.F.some((_, k) => w.mask[k] && ph.plates.some(p => p.ids.has(S[up[k]].id))); }));
-    if (plain) { for (const [q, w] of list) this.warp(q, w, 1); ph.soft = ph.kind === 'warp' ? [...list, ...ph.warps.map(w => [ph, w])] : list; }
+    if (plain) { /* nothing was folded since the last bend: go on from where the paper is, instead of bending it all again */ const q0 = prev && this.g.phases[(ph.back ? ph.back.i : ph.i) - 1]; if (q0 && !this.slow && ['warp', 'ink', 'hold'].includes(ph.kind) && (q0.rev ? q0.a : q0.b) === ph.a) o.set(prev.pos); else for (const [q, w] of list) this.warp(q, w, 1); ph.soft = ph.kind === 'warp' && !ph.back ? [...list, ...ph.warps.map(w => [ph, w])] : list; }
     else if (prev) { ph.soft = null; if (!ph.hits) { const S = this.g.states[ph.a], up = this.anc(ph.a), SB = this.g.states[ph.b], ub = this.anc(ph.b), h = new Uint8Array(this.F.length), all = ph.kind === 'turn' || ph.kind === 'rot' || ph.kind === 'miura'; this.F.forEach((_, k) => { const a = S[up[k]].id, b = SB[ub[k]].id; if (all || (ph.mv && (ph.mv.has(a) || ph.mv.has(b))) || (ph.kind === 'reverse' && (ph.ids.tf.has(b) || ph.ids.tb.has(b))) || (ph.kind === 'sink' && ph.ids.has(b)) || (ph.kind === 'sim' && ph.plates.some(p => p.ids.has(a) || p.ids.has(this.g.states[ph.at ?? ph.a][this.anc(ph.at ?? ph.a)[k]].id))) || (ph.kind === 'rig' && !S[up[k]].gone && ph.byId && ph.byId.get(a)?.length) || (ph.kind === 'rig' && !ph.byId)) h[C[k]] = 1; }); ph.hits = h; ph.rides = ph.kind === 'slide' ? this.F.map((_, k) => ph.plates.findIndex(p => p.ids.has(S[up[k]].id))) : null; }
       /* from one shape in space straight to the next */
       const direct = ph.kind === 'sim' && ph.pose && !ph.span && prev.sim; if (direct && t < 1) this.base(ph, 1); const w = direct ? 1 - smooth(t) : 1 - smooth(t * 3), E = prev.pos; for (let v = 0; v < n; v++) { const k = this.k[v]; if (!prev.on[C[k]] || prev.gone[k]) continue; const i = 3 * v; if (ph.hits[C[k]]) { for (let q = 0; q < 3; q++) o[i + q] += (E[i + q] - o[i + q]) * w; continue; }
         const r = ph.rides ? ph.rides[k] : -1; if (r < 0) { const off = ph.kind === 'cut' && ph.off.has(this.g.states[ph.b][this.anc(ph.b)[k]].id); if (off && t > .97) continue; const q = off ? smooth((t - .25) / .7) * .34 : 0; o[i] = E[i] + (off ? ph.n[0] * q : 0); o[i + 1] = E[i + 1] + (off ? ph.n[1] * q : 0); o[i + 2] = E[i + 2]; continue; } const p = ph.plates[r], q = ph.mid[r], e = smooth(clamp(t * (1 + p.after) - p.after)), dx = E[i] - q.x, dy = E[i + 1] - q.y, c = Math.cos(q.a * e), s = Math.sin(q.a * e); o[i] = mix(q.x, q.X, e) + dx * c - dy * s; o[i + 1] = mix(q.y, q.Y, e) + dx * s + dy * c; o[i + 2] = E[i + 2] + p.lift * Math.sin(Math.PI * e) + (p.up || 0) * e; } }
-    else ph.soft = ph.warps.map(w => [ph, w]);
+    else ph.soft = ph.back ? [] : ph.warps.map(w => [ph, w]);
     if (ph.kind === 'warp') for (const w of ph.warps) this.warp(ph, w, smooth(tt));
   }
-  mask(ph, w) { if (w.mask && w.maskOf === this) return; const S = this.g.states[ph.a], up = this.anc(ph.a); w.mask = Uint8Array.from(this.F, (_, k) => !w.ids || w.ids.has(S[up[k]].id) ? 1 : 0); w.maskOf = this; }
+  mask(ph, w) { if (w.mask && w.maskOf === this) return; const S = this.g.states[ph.a], up = this.anc(ph.a); w.mask = Uint8Array.from(this.F, (_, k) => (this.oldFar || !S[up[k]].gone) && (!w.ids || w.ids.has(S[up[k]].id)) ? 1 : 0); /* parts that are cut away, or still wait outside, do not count */ w.maskOf = this; }
   /* bends without a crease and moves in space. Each changes the points of its own part, from wherever they are now */
   warp(ph, w, e) {
     const o = this.pos, n = this.n; this.mask(ph, w); const on = v => w.mask[this.k[v]], P = w.P, N = w.n, U = N ? [-N[1], N[0]] : null; if (e <= 0 && !w.from) return;
@@ -214,6 +214,7 @@ class Sheet {
   move(ph, t) {
     const A = this.flat(ph.a), B = this.flat(ph.b), S = this.g.states[ph.a], up = this.anc(ph.a), o = this.pos, n = this.n; if (!ph.who) ph.who = this.F.map((_, k) => ph.plates.findIndex(p => p.ids.has(S[up[k]].id)));
     if (!ph.mid) ph.mid = ph.plates.map((p, i) => { let x = 0, y = 0, c = 0; for (let v = 0; v < n; v++) if (ph.who[this.k[v]] === i) { x += A.x[v]; y += A.y[v]; c++; } const M = p.M, d = det(M), a = Math.atan2(M[1], M[0]); x /= c || 1; y /= c || 1; return { x, y, flip: d < 0, a, X: M[0] * x + M[2] * y + M[4], Y: M[1] * x + M[3] * y + M[5] }; });
+    if (ph.over == null) { ph.over = 0; for (let v = 0; v < n; v++) { const q = ph.mid[ph.who[this.k[v]]]; if (q && q.flip) ph.over = Math.max(ph.over, 2 * Math.abs((A.y[v] - q.y) * Math.cos(q.a / 2) - (A.x[v] - q.x) * Math.sin(q.a / 2))); } } /* how high a sheet stands while it is turned over: the camera steps back for it */
     const N = ph.plates.length; for (let v = 0; v < n; v++) { const w = ph.who[this.k[v]], i = 3 * v; if (w < 0) { const e = smooth(t); o[i] = mix(A.x[v], B.x[v], e); o[i + 1] = mix(A.y[v], B.y[v], e); o[i + 2] = mix(A.z[v], B.z[v], e); continue; }
       const p = ph.plates[w], q = ph.mid[w], e = smooth(clamp((t * (1 + p.after) - p.after))), dx = A.x[v] - q.x, dy = A.y[v] - q.y, h = p.lift * Math.sin(Math.PI * e), cx = mix(q.x, q.X, e), cy = mix(q.y, q.Y, e), z = mix(A.z[v], B.z[v], e);
       if (!q.flip) { const c = Math.cos(q.a * e), s = Math.sin(q.a * e); o[i] = cx + dx * c - dy * s; o[i + 1] = cy + dx * s + dy * c; o[i + 2] = z + h; }
