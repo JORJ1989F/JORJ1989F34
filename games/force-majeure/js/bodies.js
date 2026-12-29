@@ -54,6 +54,7 @@ export class Bodies {
           if (city.at(b.x, b.z)) { b.x = px; b.z = pz; b.vx *= -.25; b.vz *= -.25; if (b.hit && v > 9 && b.hit(b, v)) { b.dead = true; continue; } }
         }
       }
+      if (!(b.x + b.y + b.z + b.vx + b.vy + b.vz < 1e9 && b.x + b.y + b.z > -1e9)) { b.dead = true; b.gone && b.gone(b); continue; }
       if (b.y < -46 || Math.abs(b.x) > 1500 || Math.abs(b.z) > 1500) { b.dead = true; b.gone && b.gone(b); continue; }
       const mv = Math.abs(b.vx) + Math.abs(b.vy) + Math.abs(b.vz); b.still = mv < .7 ? b.still + dt : 0;
       b.write && b.write(b); if (b.still > 1.1 && !b.keep) { b.dead = true; this.rest(b); } n++;

@@ -7,8 +7,6 @@ export const HN = 512, HS = 513, HC = 3;
 export const SN = 256, SC = 6;
 // Street grid: first line, block length, and number of blocks each way.
 export const GX = -60, GZ = -60, BL = 60, NBX = 8, NBZ = 7;
-export const VOLC = { x: -230, z: -310, r: 360, rim: 40 };
-export const RIVER = [[-165, -70], [-150, 0], [-125, 90], [-108, 190], [-126, 300], [-118, 400], [-100, 520]];
 
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;

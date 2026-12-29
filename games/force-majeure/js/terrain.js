@@ -1,24 +1,14 @@
 // Force Majeure - the island: height field, erosion, surface state and the ground shader.
 // Produced by Jack Orville Rose Jr.
 import * as THREE from 'three';
-import { DOM, HALF, HN, HS, HC, GX, GZ, BL, NBX, NBZ, VOLC, RIVER, RNG, clamp, lerp, smooth, noise2, fbm, ridged, polyDist, spline } from './util.js';
+import { DOM, HALF, HN, HS, HC, GX, GZ, BL, NBX, NBZ, RNG, clamp, lerp, smooth, noise2, fbm, polyDist } from './util.js';
+import { MAP, VOLC, ROADS, setPeak } from './maps.js';
 
 const box = (x, z, cx, cz, hx, hz, r) => {
   const a = Math.abs(x - cx) - hx + r, b = Math.abs(z - cz) - hz + r;
   return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r;
 };
-const circ = (x, z, cx, cz, r) => Math.hypot(x - cx, z - cz) - r;
-const smin = (a, b, k) => { const h = clamp(.5 + .5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); };
 export const townMask = (x, z) => smooth(46, 4, box(x, z, 180, 150, 252, 224, 20));
-export const riverPts = spline(RIVER, 12);
-
-// Winding country roads outside the street grid.
-export const ROADS = [
-  spline([[-60, 120], [-122, 120], [-185, 128], [-250, 165], [-330, 170], [-400, 120], [-430, 30], [-410, -60], [-440, -150], [-400, -215]]),
-  spline([[-250, 165], [-262, 235], [-235, 310], [-170, 345], [-126, 350], [-60, 360]]),
-  spline([[180, -60], [172, -110], [205, -150], [265, -165], [315, -205], [300, -262], [240, -285]]),
-  spline([[-330, 170], [-370, 235], [-345, 310]])
-];
 
 export class Terrain {
   constructor() {
@@ -41,36 +31,13 @@ export class Terrain {
   }
 
   generate() {
-    const h = this.h, coarse = new Float32Array(HS * HS), rock = new Float32Array(HS * HS);
+    const h = this.h, coarse = new Float32Array(HS * HS), rock = new Float32Array(HS * HS), ice = MAP.ice ? new Float32Array(HS * HS) : null, M = MAP;
     for (let j = 0; j < HS; j++) for (let i = 0; i < HS; i++) {
-      const x = i * HC - HALF, z = j * HC - HALF, tm = townMask(x, z), k = j * HS + i;
-      let sd = smin(circ(x, z, -190, -250, 370), circ(x, z, -270, 220, 195), 90);
-      sd = smin(sd, circ(x, z, 250, -205, 245), 90);
-      const bx = box(x, z, 180, 150, 285, 245, 46);
-      sd = Math.min(smin(sd, bx, 50), bx);
-      sd += (fbm(x * .0065 + 3, z * .0065, 5) * 62 + 6) * (1 - tm) * smooth(-30, 40, Math.abs(bx) + 20);
-      const L = -sd, harbour = smooth(330, 372, z) * smooth(-50, -10, x) * smooth(470, 440, x);
-      let y;
-      if (L < 0) y = lerp(-44 * (1 - Math.exp(L / 150)), -7.5 * smooth(0, -5, L) - 36 * (1 - Math.exp(Math.min(0, L + 60) / 170)), harbour);
-      else y = lerp(6 * (1 - Math.exp(-L / 48)), 5.2, harbour);
-      const farm = smooth(190, 120, Math.hypot(x + 270, z - 225));
-      const inl = smooth(15, 170, L) * (1 - tm);
-      y += inl * (10 + fbm(x * .006, z * .006, 5) * 34) * (1 - farm * .86);
-      const d1 = Math.hypot(x - 255, (z + 225) * 1.15) + fbm(x * .008, z * .008, 4) * 60;
-      y += smooth(255, 10, d1) ** 1.25 * 92 * (.62 + .55 * ridged(x * .0055 + 9, z * .0055, 5)) * (1 - tm);
-      const vx = x - VOLC.x, vz = z - VOLC.z, wr = Math.hypot(vx, vz) + fbm(x * .009 + 40, z * .009, 5) * 44 * smooth(20, 140, Math.hypot(vx, vz));
-      const t = 1 - wr / VOLC.r;
-      if (t > 0) {
-        const an = Math.atan2(vz, vx), gul = ridged(Math.cos(an) * 3.1 + 5, Math.sin(an) * 3.1 + wr * .0025, 4);
-        let v = 292 * Math.pow(t, 1.85); v += (gul - .55) * 34 * smooth(0, .25, t) * smooth(.9, .55, t);
-        y += v * smooth(-10, 60, L);
-      }
-      const cr = Math.hypot(vx, vz);
-      if (cr < VOLC.rim + 14) y = lerp(y, 236 + fbm(x * .05, z * .05, 3) * 9 - 46 * smooth(VOLC.rim, VOLC.rim * .35, cr), smooth(VOLC.rim + 14, VOLC.rim - 4, cr));
-      coarse[k] = L; rock[k] = (1 - tm) * smooth(8, 40, L) * smooth(30, 60, cr);
-      h[k] = y;
+      const x = i * HC - HALF, z = j * HC - HALF, k = j * HS + i, q = M.shape(x, z, townMask(x, z)), e = Math.max(Math.abs(x), Math.abs(z));
+      h[k] = q[0]; coarse[k] = q[1]; rock[k] = M.id === 'island' ? q[2] : q[2] * smooth(HALF - 12, HALF - 90, e); if (ice) ice[k] = q[3];
     }
     this.erode(rock);
+    let top = null; this.top = 0;
     // Smooth town plain, river, lake and roads are cut after erosion.
     const roads = ROADS.map(pts => {
       let s = pts.map(p => this.raw(p[0], p[1]));
@@ -80,7 +47,7 @@ export class Terrain {
     });
     for (let j = 0; j < HS; j++) for (let i = 0; i < HS; i++) {
       const x = i * HC - HALF, z = j * HC - HALF, k = j * HS + i, tm = townMask(x, z);
-      const plain = 5.2 + 7.5 * smooth(250, -80, z);
+      const plain = lerp(M.plain[0], M.plain[1], smooth(250, -80, z));
       if (coarse[k] > 0) h[k] = lerp(h[k], plain, tm);
       let rd = 1e3, rs = 0, side = 1;
       if (tm < .999 || z < -40) for (const r of roads) {
@@ -90,23 +57,24 @@ export class Terrain {
           if (q.d < 26) {
             let m = 0; while (m < r.len.length - 2 && r.len[m + 1] < q.s) m++;
             const ry = lerp(r.s[m], r.s[m + 1], clamp((q.s - r.len[m]) / (r.len[m + 1] - r.len[m] || 1)));
-            h[k] = lerp(h[k], Math.max(ry, 3.4), smooth(22, 7, q.d) * (1 - tm));
+            h[k] = lerp(h[k], Math.max(ry, M.low - .2), smooth(22, 7, q.d) * (1 - tm));
           }
         }
       }
-      const riv = polyDist(x, z, riverPts).d + noise2(x * .05, z * .05) * 3, lake = Math.hypot(x + 172, z + 88) - 34 + noise2(x * .04, z * .04) * 9;
-      const cut = Math.min(riv - 13, lake);
-      if (cut < 26) h[k] = lerp(h[k], -4.6, smooth(20, -5, cut));
+      const riv = M.creekPts ? polyDist(x, z, M.creekPts).d + noise2(x * .05, z * .05) * 3 : 1e3, lake = M.pond ? Math.hypot(x - M.pond[0], z - M.pond[1]) - M.pond[2] + noise2(x * .04, z * .04) * 9 : 1e3;
+      const cut = Math.min(riv - (M.creekW || 13), lake);
+      if (cut < 26 && h[k] > M.bed) { const bed = M.volc ? M.bed : Math.max(M.bed, h[k] - lerp(17, 5, smooth(16, 60, h[k]))); h[k] = lerp(h[k], bed, smooth(20, -5, cut)); }
+      if (h[k] > this.top) { this.top = h[k]; if (Math.abs(x) < 640 && z > -700 && z < 300 && (!ice || ice[k] < .2)) top = [x, z]; }
       if (i < HN && j < HN) {
-        const q = j * HN + i, L = coarse[k], hh = h[k];
-        const vd = Math.hypot(x - VOLC.x, z - VOLC.z);
-        const farm = smooth(176, 160, Math.hypot(x + 270, z - 225) + noise2(x * .03, z * .03) * 9) * smooth(16, 26, cut) * smooth(3.5, 5, hh);
-        let f = smooth(-.12, .22, fbm(x * .008 + 60, z * .008, 4) + .32) * (1 - tm) * (1 - farm) * smooth(3, 7, hh) * smooth(205, 130, hh) * smooth(9, 16, rd) * smooth(4, 16, cut);
-        if (vd < 90) f = 0;
-        this.region.set([clamp(L / 80) * 255, farm * 255, f * 255, smooth(6, 1.5, hh) * (1 - tm) * 255], q * 4);
+        const q = j * HN + i, L = coarse[k], hh = h[k], vd = Math.hypot(x - VOLC.x, z - VOLC.z);
+        const farm = ice ? ice[k] : M.farm(x, z) * (1 - tm) * smooth(16, 26, cut) * smooth(M.low - .1, M.low + 1.4, hh);
+        let f = M.wood(x, z, hh) * (1 - tm) * (ice ? 1 : 1 - farm * (M.id === 'plains' ? 0 : 1)) * smooth(9, 16, rd) * smooth(4, 16, cut);
+        if (M.volc && vd < 90) f = 0;
+        this.region.set([clamp(L / 80) * 255, farm * 255, clamp(f) * 255, smooth(6, 1.5, hh) * (1 - tm) * 255], q * 4);
         this.road[q * 2] = THREE.DataUtils.toHalfFloat(clamp(rd, 0, 60) * side); this.road[q * 2 + 1] = THREE.DataUtils.toHalfFloat(rs);
       }
     }
+    if (top) setPeak(top[0], top[1]);
   }
   raw(x, z) { return this.h[clamp(Math.round((z + HALF) / HC), 0, HN) * HS + clamp(Math.round((x + HALF) / HC), 0, HN)]; }
 
@@ -194,6 +162,19 @@ export class Terrain {
   reset() { this.h.set(this.h0); this.state.fill(0); this.state2.fill(0); this.dirtyS = this.dirtyS2 = true; this.touch(); }
 }
 
+// Land beyond the playable square, out to the horizon, made from the same recipe so the join does not show
+export function farGrid() {
+  if (MAP.id === 'island') return null; const ax = [], n = 66; { const E = HALF - 12; let s = 24, v = E; const out = []; for (let i = 0; i < n; i++) { out.push(v); v += s; s *= 1.062; } for (let i = n - 1; i >= 0; i--) ax.push(-out[i]); for (let v = -E + 24; v < E - 12; v += 24) ax.push(v); ax.push(...out); }
+  const N = ax.length, pos = new Float32Array(N * N * 3), reg = new Float32Array(N * N * 2), idx = [], E = HALF - 11;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = ax[i], z = ax[j], k = j * N + i, m = Math.max(Math.abs(x), Math.abs(z)); pos[k * 3] = x; pos[k * 3 + 2] = z; if (m < E - 20) continue;
+    const q = MAP.shape(x, z, 0); let y = q[0], c = 1e3; if (MAP.creekPts && m < 1900) { c = polyDist(x, z, MAP.creekPts).d - Math.max(MAP.creekW || 13, m * .022); if (c < 40 && y > MAP.bed) y = lerp(y, Math.max(MAP.bed, y - lerp(17, 5, smooth(16, 60, y))), smooth(34, 0, c) * smooth(1900, 1400, m)); }
+    reg[k * 2] = MAP.ice ? q[3] : MAP.farm(x, z); reg[k * 2 + 1] = m < 2600 ? clamp(MAP.wood(x, z, y) * smooth(4, 30, c)) : clamp(fbm(x * .0016, z * .0016, 3) * 1.4 + .2) * (MAP.id === 'plains' ? .25 : MAP.id === 'arctic' ? 0 : MAP.id === 'desert' ? .3 : smooth(230, 150, y)); pos[k * 3 + 1] = m < E ? y - 2.5 : y;
+  }
+  for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { if (Math.max(Math.abs(ax[i]), Math.abs(ax[i + 1])) < E && Math.max(Math.abs(ax[j]), Math.abs(ax[j + 1])) < E) continue; const a = j * N + i; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aReg', new THREE.BufferAttribute(reg, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
 export const HEIGHT_GLSL = /* glsl */`
 uniform highp sampler2D tHeight;
 float terrainH(vec2 p){vec2 g=clamp((p/${DOM}.+.5)*${HN}.,0.,${HN - .01});ivec2 i=ivec2(g);vec2 f=fract(g);
@@ -201,23 +182,40 @@ float terrainH(vec2 p){vec2 g=clamp((p/${DOM}.+.5)*${HN}.,0.,${HN - .01});ivec2 
  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}`;
 
 const VERT_PARS = /* glsl */`
-attribute vec3 iTile; varying vec3 vWP; varying vec3 vWN; uniform vec4 uQuake; uniform float uTime;
+#ifdef FAR
+attribute vec2 aReg; varying vec2 vReg;
+#else
+attribute vec3 iTile;
+#endif
+varying vec3 vWP; varying vec3 vWN; uniform vec4 uQuake; uniform float uTime;
 ${HEIGHT_GLSL}
 float hT(ivec2 c){return texelFetch(tHeight,clamp(c,ivec2(0),ivec2(${HN})),0).r;}`;
 const VERT_N = /* glsl */`
+#ifdef FAR
+vec3 objectNormal=normal; vWN=normal; vReg=aReg;
+#else
 vec2 wp=position.xz+iTile.xy; ivec2 tc=ivec2(floor((wp/${DOM}.+.5)*${HN}.+.5));
 float hC=hT(tc);
 vec3 wN=normalize(vec3(hT(tc-ivec2(1,0))-hT(tc+ivec2(1,0)),${2 * HC}.,hT(tc-ivec2(0,1))-hT(tc+ivec2(0,1))));
-vec3 objectNormal=wN; vWN=wN;`;
+vec3 objectNormal=wN; vWN=wN;
+#endif`;
 const VERT_P = /* glsl */`
+#ifdef FAR
+vec3 transformed=position; vWP=transformed;
+#else
 float qd=length(wp-uQuake.xy); float qA=uQuake.w*smoothstep(uQuake.z,uQuake.z-60.,qd);
-vec3 transformed=vec3(wp.x,hC+position.y+sin(qd*.11-uTime*9.)*qA*.32,wp.y); vWP=transformed;`;
+vec3 transformed=vec3(wp.x,hC+position.y+sin(qd*.11-uTime*9.)*qA*.32,wp.y); vWP=transformed;
+#endif`;
 
-const FRAG_PARS = /* glsl */`
+const v3 = a => `vec3(${a.map(v => v.toFixed(4)).join(',')})`;
+const fragPars = () => { const g = { grass: [[.032, .050, .015], [.108, .122, .042]], dry: [.185, .160, .080], dryAmt: .55, soil: [.115, .088, .055], rock: [[.075, .067, .056], [.27, .245, .205]], sand: [[.34, .26, .155], [.60, .49, .33]], forest: [[.040, .034, .018], [.095, .072, .038]], ...MAP.ground }, f = MAP.field || [74, 48, .3], cf = Math.cos(f[2]).toFixed(4), sf = Math.sin(f[2]).toFixed(4), V = MAP.volc || { x: 9e4, z: 9e4 }; return /* glsl */`
+#ifdef FAR
+varying vec2 vReg;
+#endif
 varying vec3 vWP; varying vec3 vWN;
 uniform sampler2D tGrass,tRock,tSand,tAsphalt,tConcrete,tState,tState2,tRegion,tRoad,tBlocks;
 uniform float uTime,uSnow,uWet,uNight,uPower,uDry; uniform vec4 uMark; uniform vec3 uMarkC;
-vec2 dN; float gR; vec3 gE; float gSnow;
+vec2 dN; float gR; vec3 gE; float gSnow,gRf; uniform float uRain;
 vec4 det(sampler2D t,vec2 p,float s){vec4 a=texture2D(t,p*s),b=texture2D(t,mat2(.8,.6,-.6,.8)*p*s*.31+.37);return mix(a,b,.4);}
 float ln(float d,float w,float a){return 1.-smoothstep(w-a,w+a,abs(d));}
 float bx(float v,float a,float b,float f){return smoothstep(a-f,a+f,v)*(1.-smoothstep(b-f,b+f,v));}
@@ -225,37 +223,55 @@ vec3 ground(){
  vec2 p=vWP.xz; float y=vWP.y; vec3 N=normalize(vWN); float slope=1.-N.y, dist=length(cameraPosition-vWP);
  float px=max(fwidth(p.x),fwidth(p.y))*1.1+.004;
  vec4 st=texture2D(tState,p/${DOM}.+.5), s2=texture2D(tState2,p/${DOM}.+.5), rg=texture2D(tRegion,p/${DOM}.+.5);
+#ifdef FAR
+ st=vec4(0.);s2=vec4(0.);rg=vec4(1.,vReg,0.);
+#endif
  vec4 G=det(tGrass,p,.19), S=det(tSand,p,.23);
  vec4 R=.62*mix(det(tRock,p,.045),mix(det(tRock,vWP.xy,.045),det(tRock,vWP.zy,.045),smoothstep(-.2,.2,abs(N.x)-abs(N.z))),smoothstep(.12,.3,slope))+.38*mix(det(tRock,p,.17),mix(det(tRock,vWP.xy,.17),det(tRock,vWP.zy,.17),smoothstep(-.2,.2,abs(N.x)-abs(N.z))),smoothstep(.12,.3,slope)); R.b=clamp((R.b-.5)*1.7+.5,0.,1.);R.a=clamp((R.a-.5)*1.5+.5,0.,1.);
  float m1=texture2D(tSand,p*.0037).b, m2=texture2D(tGrass,p*.013).b, m3=texture2D(tRock,p*.0021).b;
  // Grass and meadow
- vec3 c=mix(vec3(.040,.078,.016),vec3(.125,.165,.040),G.b*.7+m1*.55-.12);
- c=mix(c,vec3(.21,.19,.075),smoothstep(.45,.8,m2*.7+m3*.4)*.42);
+ vec3 c=mix(${v3(g.grass[0])},${v3(g.grass[1])},G.b*.8+m1*.55-.16);
+ c=mix(c,${v3(g.dry)},smoothstep(.42,.78,m2*.7+m3*.4)*${g.dryAmt.toFixed(2)}); c=mix(c,${v3(g.soil)}*(.6+.7*S.b),smoothstep(.60,.78,texture2D(tRock,p*.0093).a*.6+S.a*.35)*.55);
  dN=(G.rg-.5)*1.5; gR=.93; gE=vec3(0.); float H=G.a;
  // Forest floor
- float ff=smoothstep(.25,.7,rg.b+(S.a-.5)*.5); c=mix(c,mix(vec3(.040,.034,.018),vec3(.095,.072,.038),S.b),ff*.75);
+ float ff=smoothstep(.25,.7,rg.b+(S.a-.5)*.5); c=mix(c,mix(${v3(g.forest[0])},${v3(g.forest[1])},S.b),ff*.75);
+#ifdef FAR
+ c=mix(c,mix(vec3(.018,.028,.012),vec3(.046,.062,.024),S.b*.7+m2*.4)*${MAP.id === 'desert' ? 'vec3(2.6,2.1,1.7)' : 'vec3(1.)'},ff*.9);
+#endif
  // Farm fields
- if(rg.g>.02){vec2 q=mat2(.955,.296,-.296,.955)*(p+vec2(270.,-225.)); vec2 fs=vec2(74.,48.); vec2 id=floor(q/fs),fq=(fract(q/fs))*fs;
+ ${MAP.ice ? `if(rg.g>.02){float cv=smoothstep(.30,.72,texture2D(tRock,p*vec2(.011,.020)).a*.6+R.a*.4);vec3 ic=mix(vec3(.10,.30,.42),mix(vec3(.36,.56,.66),vec3(.74,.82,.87),R.b),cv);ic=mix(ic,vec3(.20,.42,.54)*(.7+.6*R.b),smoothstep(.25,.7,slope)*.75);c=mix(c,ic,rg.g);gR=mix(gR,.28+.3*cv,rg.g);}` : ''}
+ if(rg.g>.02&&${MAP.ice ? 'false' : 'true'}){vec2 q=mat2(${cf},${sf},-${sf},${cf})*(p+vec2(270.,-225.)); vec2 fs=vec2(${f[0]}.,${f[1]}.); vec2 id=floor(q/fs),fq=(fract(q/fs))*fs;
   float hh=fract(sin(dot(id,vec2(12.9,78.2)))*437.5); float al=hh>.5?q.x:q.y; float rw=.5+.5*sin(al*3.6); rw=mix(rw,.5,smoothstep(.25,1.2,px*3.6));
   vec3 fc=hh<.25?mix(vec3(.10,.062,.033),vec3(.17,.115,.066),rw):hh<.5?mix(vec3(.06,.052,.02),vec3(.085,.16,.028),rw):hh<.75?mix(vec3(.24,.175,.05),vec3(.44,.34,.12),rw*.6+G.b*.5):mix(vec3(.05,.05,.02),vec3(.115,.185,.045),rw);
+  ${MAP.pivot ? `if(fract(hh*7.3)>.5){float cr=length(fq-fs*.5),R0=fs.x*.485;float rc=.5+.5*sin(cr*2.4);rc=mix(rc,.5,smoothstep(.25,1.2,px*2.4));vec3 gc=mix(mix(vec3(.050,.066,.020),vec3(.105,.140,.038),fract(hh*31.)),vec3(.24,.19,.075),step(.7,fract(hh*17.)))*(.8+.4*rc);float an=atan(fq.y-fs.y*.5,fq.x-fs.x*.5);gc*=1.-.18*smoothstep(.0,.6,fract(an/6.2832+hh*3.));fc=mix(gc,vec3(.200,.170,.100),smoothstep(R0-1.5,R0+1.5,cr));}` : ''}
   float ed=min(min(fq.x,fs.x-fq.x),min(fq.y,fs.y-fq.y)); float w=smoothstep(.25,.75,rg.g)*smoothstep(1.4,2.6,ed+G.a); c=mix(c,fc*(.75+.5*G.b),w); dN=mix(dN,(S.rg-.5)*1.6,w*.6);}
  // Beach and seabed
- float bch=smoothstep(3.4,1.7,y+(m1-.5)*2.2)*(1.-smoothstep(.2,.4,slope));
- c=mix(c,mix(vec3(.34,.26,.155),vec3(.60,.49,.33),S.b*.8+m1*.3),bch); dN=mix(dN,(S.rg-.5)*1.1,bch); gR=mix(gR,.88,bch);
+ float bch=${g.beach === 'shore' ? 'smoothstep(.72,.50,rg.r+(m1-.5)*.22)*(1.-step(8.,y))' : MAP.sea ? 'smoothstep(3.4,1.7,y+(m1-.5)*2.2)' : 'smoothstep(1.6,.4,y+(m1-.5)*1.2)'}*(1.-smoothstep(.2,.4,slope));
+ ${g.marsh ? '{float mw=smoothstep(2.3,.9,y+(m2-.5)*1.4)*smoothstep(.7,.95,rg.r);c=mix(c,mix(vec3(.045,.050,.022),vec3(.120,.120,.052),G.b),mw*.85);c=mix(c,vec3(.040,.034,.024),smoothstep(.75,.25,y)*mw);gR=mix(gR,.35,smoothstep(.9,.2,y)*mw);}' : ''}
+ c=mix(c,mix(${v3(g.sand[0])},${v3(g.sand[1])},S.b*.8+m1*.3),bch); dN=mix(dN,(S.rg-.5)*1.1,bch); gR=mix(gR,.88,bch);
  float sh=smoothstep(1.1,.25,y)*step(-3.,y); c*=1.-.48*sh; gR=mix(gR,.3,sh*.8);
  // Rock, darker and redder near the volcano
- float vd=length(p-vec2(${VOLC.x}.,${VOLC.z}.)); float sc=smoothstep(255.,120.,vd+(m1-.5)*90.);
- float wR=smoothstep(.17,.36,slope+(R.a-.5)*.24+sc*.20+(y<1.?-.1:0.)); wR=max(wR,sc*smoothstep(.2,.7,sc+R.a*.4));
- vec3 rc=mix(mix(vec3(.10,.088,.072),vec3(.33,.295,.24),R.b),mix(vec3(.024,.021,.021),mix(vec3(.13,.108,.095),vec3(.20,.082,.045),m2),R.b*.9),sc);
+ float vd=length(p-vec2(${V.x}.,${V.z}.)); float sc=smoothstep(255.,120.,vd+(m1-.5)*90.);
+ float wR=smoothstep(.17,.36,slope+(R.a-.5)*.24+sc*.20+(y<1.?-.1:0.)); wR=max(wR,sc*smoothstep(.2,.7,sc+R.a*.4));${MAP.ice ? 'wR*=1.-rg.g;' : ''}
+ vec3 rc=mix(mix(${v3(g.rock[0])},${v3(g.rock[1])},R.b),mix(vec3(.024,.021,.021),mix(vec3(.13,.108,.095),vec3(.20,.082,.045),m2),R.b*.9),sc);
  c=mix(c,rc,wR); dN=mix(dN,(R.rg-.5)*3.6,wR); gR=mix(gR,.86,wR); H=mix(H,R.a,wR);
  // Sulphur crust around the crater
  c=mix(c,vec3(.40,.35,.13),smoothstep(60.,36.,vd)*smoothstep(.62,.95,R.b+m2*.35)*.5);
  vec4 A=det(tAsphalt,p,.17), C=det(tConcrete,p,.21); float pave=0.;
  // Country roads
- vec2 rd=texture2D(tRoad,p/${DOM}.+.5).rg; float ad=abs(rd.x);
+ vec2 rd=texture2D(tRoad,p/${DOM}.+.5).rg;
+#ifndef FAR
+ float nb;{ivec2 i=ivec2(floor((p/${DOM}.+.5)*${HN}.-.5));nb=min(min(abs(texelFetch(tRoad,i,0).r),abs(texelFetch(tRoad,i+ivec2(1,0),0).r)),min(abs(texelFetch(tRoad,i+ivec2(0,1),0).r),abs(texelFetch(tRoad,i+ivec2(1,1),0).r)));}
+#else
+ float nb=0.;
+#endif
+#ifdef FAR
+ rd=vec2(60.,0.);{float a=p.x-${(MAP.hwy?.[0] ?? 1e6).toFixed(1)},b=p.y-${(MAP.hwy?.[1] ?? 1e6).toFixed(1)};if(dist<5200.)rd=abs(a)<abs(b)?vec2(a,p.y):vec2(b,p.x);}
+#endif
+ float ad=max(abs(rd.x),nb-2.4);
  if(ad<9.&&y>-1.){float a=1.-smoothstep(4.1,4.5,ad+(S.a-.5)*.5); float g=1.-smoothstep(5.2,7.4,ad+(S.a-.5)*1.6);
   c=mix(c,vec3(.20,.17,.125)*(.6+.8*S.b),g*(1.-a)); vec3 ac=mix(vec3(.030),vec3(.082),A.b);
-  float yl=(ln(rd.x-.13,.055,px)+ln(rd.x+.13,.055,px)); float wl=ln(ad-3.75,.07,px);
+  float yl=(ln(rd.x-.13,.055,px)+ln(rd.x+.13,.055,px))*step(ad,2.); float wl=ln(ad-3.75,.07,px);
   ac=mix(ac,vec3(.58,.40,.05),clamp(yl,0.,1.)*.8*smoothstep(.15,.5,A.b+.2)); ac=mix(ac,vec3(.62),wl*.75);
   c=mix(c,ac,a); dN=mix(dN,(A.rg-.5)*.8,a); gR=mix(gR,.82,a); pave=a;}
  // Street grid
@@ -267,13 +283,13 @@ vec3 ground(){
   vec2 lp=q-b*${BL}.;
   // Lots: lawn, plaza or park
   if(bt>.4&&bt<.7){vec2 t=lp/3.; vec2 ft=abs(fract(t)-.5); float j=smoothstep(.485,.497,max(ft.x,ft.y)); float ch=mod(floor(t.x)+floor(t.y),2.);
-   vec3 pc=mix(vec3(.21,.2,.185),vec3(.30,.285,.26),C.b)*(.88+.16*ch); pc*=1.-.5*j*smoothstep(.4,.05,px); c=mix(c,pc,step(7.5,m)); dN=mix(dN,(C.rg-.5)*.5,step(7.5,m)); gR=mix(gR,.62,step(7.5,m)); if(m>7.5)pave=1.;}
-  else if(bt>.2&&bt<.4&&m>7.5){c=mix(vec3(.050,.105,.018),vec3(.115,.20,.040),G.b*.8+m1*.3)*(1.+.09*sign(sin(lp.x*2.1)))*mix(1.,.8,m2);
+   vec3 pc=mix(vec3(.165,.158,.148),vec3(.262,.250,.232),C.b)*(.88+.16*ch); pc*=.80+.34*texture2D(tSand,p*.019).b; pc*=1.-.5*j*smoothstep(.4,.05,px); c=mix(c,pc,step(7.5,m)); dN=mix(dN,(C.rg-.5)*.5,step(7.5,m)); gR=mix(gR,.62,step(7.5,m)); if(m>7.5)pave=1.;}
+  else if(bt>.2&&bt<.4&&m>7.5){c=mix(vec3(.036,.062,.016),vec3(.092,.128,.036),G.b*.9+m1*.3)*(1.+.07*sign(sin(lp.x*2.1)))*mix(1.05,.72,m2); c=mix(c,vec3(.16,.135,.07),smoothstep(.5,.75,texture2D(tRock,p*.031).b)*.35);
    float dv=step(abs(mod(lp.x-7.5,11.25)-1.9),1.25)*step(min(lp.y,60.-lp.y),17.); c=mix(c,mix(vec3(.2),vec3(.31,.30,.28),C.b),dv); if(dv>.5){dN=(C.rg-.5)*.5;gR=.7;pave=1.;}}
   else if(bt>.7&&m>7.5){vec2 k=lp-30.; float pd=min(abs(length(k)-12.),min(abs(k.x-k.y)*.707,abs(k.x+k.y)*.707)); float pa=1.-smoothstep(1.2,1.35,pd); pa*=step(9.,length(k));
-   c=mix(mix(vec3(.048,.11,.016),vec3(.11,.205,.036),G.b*.9),mix(vec3(.27,.22,.15),vec3(.42,.36,.26),S.b),pa); }
+   c=mix(mix(vec3(.034,.064,.015),vec3(.088,.132,.034),G.b*.95),mix(vec3(.27,.22,.15),vec3(.42,.36,.26),S.b),pa); }
   // Road surface and paint
-  vec3 ac=mix(vec3(.024,.025,.027),vec3(.078,.078,.08),A.b*.9+m2*.15); float wear=smoothstep(.1,.45,A.b+.12);
+  vec3 ac=mix(vec3(.024,.025,.027),vec3(.078,.078,.08),A.b*.9+m2*.15); float wear=smoothstep(.1,.45,A.b+.12); {float oil=smoothstep(1.1,.0,abs(abs(a.x<a.y?d.x:d.y)-2.45))*.5; ac*=1.-.28*oil*texture2D(tSand,p*.05).b; ac=mix(ac,vec3(.020),smoothstep(.70,.80,texture2D(tRock,p*.063).b)*.55); float tar=smoothstep(.018,.0,abs(texture2D(tSand,p*.017).b-.5))*.6; ac=mix(ac,vec3(.012),tar);}
   bool xr=a.x<4.9, zr=a.y<4.9; float inter=step(a.x,4.9)*step(a.y,4.9);
   vec2 u=a.x<a.y?vec2(d.x,a.y):vec2(d.y,a.x); // across, distance to crossing
   float on=1.-inter; float past=smoothstep(9.8-px,9.8+px,u.y);
@@ -284,14 +300,14 @@ vec3 ground(){
   float prk=bx(u.y,12.,30.,px); float ps=ln(fract((u.y-12.)/6.+.5)*6.-3.,.05,px)*bx(abs(u.x),3.2,4.8,px)*prk; ac=mix(ac,vec3(.55),ps*on*wear*.7);
   vec2 mh=mod(q+vec2(13.,29.),vec2(37.,41.))-18.; float mr=length(mh); ac=mix(ac,vec3(.035)+.03*step(.5,fract(mr*9.)),(1.-smoothstep(.36,.38,mr))*road);
   c=mix(c,ac,road); dN=mix(dN,(A.rg-.5)*.8,road); gR=mix(gR,.80-.12*A.b,road);
-  float jt=ln(fract(u.y/1.5+.5)*1.5-.75,.02,px)*smoothstep(.12,.02,px); vec3 wc=mix(vec3(.25,.245,.235),vec3(.39,.38,.36),C.b)*(1.-.5*jt);
+  float jt=ln(fract(u.y/1.5+.5)*1.5-.75,.02,px)*smoothstep(.12,.02,px); vec3 wc=mix(vec3(.20,.196,.188),vec3(.33,.322,.306),C.b)*(1.-.5*jt)*(.78+.34*texture2D(tSand,p*.023+.4).b); wc*=1.-.35*smoothstep(.66,.8,texture2D(tRock,p*.11).b);
   wc=mix(wc,vec3(.47,.46,.44),bx(m,4.9,5.2,px)); c=mix(c,wc,walk); dN=mix(dN,(C.rg-.5)*.5,walk); gR=mix(gR,.78,walk); pave=max(pave,max(road,walk)); if(max(road,walk)>.5)H=.5;
   // Street lamp pools
   if(uNight>.01){vec2 k=mod(q,${BL}.); vec2 xl=vec2(d.x,k.y),zl=vec2(d.y,k.x); vec2 e1=xl-vec2(6.2,15.),e2=xl-vec2(-6.2,45.),e3=zl-vec2(6.2,15.),e4=zl-vec2(-6.2,45.);
    float L=exp(-dot(e1,e1)*.016)+exp(-dot(e2,e2)*.016)+exp(-dot(e3,e3)*.016)+exp(-dot(e4,e4)*.016); gE+=c*vec3(1.,.62,.30)*L*2.6*uNight*uPower;}
  }
  // Harbour apron
- float hb=smoothstep(365.,367.,p.y)*step(-60.,p.x)*step(p.x,446.)*step(3.,y);
+ float hb=${MAP.quay ? `smoothstep(365.,367.,p.y)*step(-60.,p.x)*step(p.x,446.)*step(${(MAP.quay - 1.2).toFixed(1)},y)` : '0.'};
  if(hb>0.){vec2 t=p/6.; vec2 ft=abs(fract(t)-.5); float j=smoothstep(.485,.497,max(ft.x,ft.y)); vec3 hc=mix(vec3(.17,.165,.155),vec3(.30,.29,.27),C.b)*(1.-.45*j*smoothstep(.6,.1,px));
   hc=mix(hc,vec3(.62,.44,.05),ln(p.y-390.,.12,px)*.8); c=mix(c,hc,hb); dN=mix(dN,(C.rg-.5)*.6,hb); gR=mix(gR,.72,hb); pave=max(pave,hb);}
  // Damage and weather, in the order they pile up
@@ -300,39 +316,43 @@ vec3 ground(){
  float ck=smoothstep(.35,.75,s2.b+(R.a-.5)*.3); c=mix(c,vec3(.012,.010,.009),ck*.9);
  float bn=smoothstep(.1,.75,st.r+(G.a-.5)*.4); c=mix(c,mix(vec3(.010,.009,.008),vec3(.045,.041,.037),G.b),bn*.93); gR=mix(gR,.95,bn);
  float as=smoothstep(.08,.55,st.b+(S.a-.5)*.25)*smoothstep(.75,.35,slope); c=mix(c,vec3(.145,.140,.136)*(.7+.6*S.b),as*.95); dN=mix(dN,(S.rg-.5)*.7,as);
- float wt=clamp(max(uWet*(.55+.6*smoothstep(.6,.3,H)),s2.g),0.,1.)*step(0.,y); c*=1.-.42*wt; gR=mix(gR,.12+.3*H,wt*(.55+.4*pave)); dN*=1.-.55*wt*pave;
- float sn=max(uSnow,s2.r); gSnow=smoothstep(.02,.42,sn*1.25-(1.-smoothstep(.62,.2,slope))*.6-(1.-H)*.18-.05)*step(.12,y+sn);
- c=mix(c,vec3(.58,.63,.70)*(.88+.2*S.b),gSnow); dN=mix(dN,(S.rg-.5)*.35,gSnow); gR=mix(gR,.62,gSnow);
+ float wt=clamp(max(uWet*(.55+.6*smoothstep(.6,.3,H)),s2.g),0.,1.)*step(0.,y); c*=1.-.45*wt; gR=mix(gR,.16+.3*H,wt*(.55+.4*pave)); dN*=1.-.55*wt*pave;
+ // Puddles: water settles in the low spots, goes still and mirrors the street
+ float pm=texture2D(tSand,p*.027).b*.62+texture2D(tRock,p*.009).b*.38+(slope>.02?-.4:0.); float pd=smoothstep(.62-.22*wt,.70-.20*wt,pm+(.5-H)*.16)*smoothstep(.25,.6,wt)*step(.6,y); c=mix(c,c*.55+vec3(.004,.004,.0035),pd); gR=mix(gR,.05,pd); dN*=1.-.94*pd;
+ if(uRain>.05&&dist<150.&&wt>.2){for(int i=0;i<2;i++){vec2 q2=p*(i==0?1.7:2.9)+float(i)*3.7;vec2 id=floor(q2);vec2 h=fract(sin(vec2(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3))))*43758.5);float ph=fract(uTime*(1.3+h.x*.7)+h.y);vec2 e=fract(q2)-.5-(h-.5)*.5;float r=length(e);dN+=e/(r+.001)*sin((r-ph*.42)*46.)*smoothstep(.09,.0,abs(r-ph*.42))*(1.-ph)*step(h.x,uRain)*mix(.10,.75,pd)*smoothstep(150.,60.,dist);}}
+ gRf=wt*mix(.30,1.,pd)*mix(.30,1.,pave)*smoothstep(.10,.02,slope)*.9;
+ float sn=max(uSnow,s2.r);${g.snowLine ? `sn=max(sn,smoothstep(${g.snowLine - 45}.,${g.snowLine + 45}.,y+(m1-.5)*70.+(R.a-.5)*30.)*.96);{float mr=texture2D(tRock,p*.0047).a*.55+texture2D(tRock,vWP.xy*.011).a*.45;float st0=smoothstep(${MAP.id === "alpine" ? ".36,.62" : ".28,.50"},slope+(mr-.5)*.42+(R.a-.5)*.16);sn*=1.-st0*.93;}` : ''} gSnow=smoothstep(.02,.42,sn*1.25-(1.-smoothstep(.62,.2,slope))*.6-(1.-H)*.18-.05)*step(.12,y+sn);
+ gRf*=1.-gSnow; {float dr=texture2D(tSand,p*.031+vec2(m1*.2,0.)).b; float sp=step(.985,fract(sin(dot(floor(p*22.),vec2(12.9,78.2)))*43758.5))*smoothstep(60.,8.,dist); c=mix(c,vec3(.60,.64,.70)*(.80+.30*dr)+sp*.5,gSnow);} dN=mix(dN,(S.rg-.5)*.35,gSnow); gR=mix(gR,.62,gSnow);
  // Lava: glowing cracks under a cooling crust
  float ht=st.g; if(ht>.01){vec2 fl=N.xz*uTime*.9; float cr=texture2D(tRock,p*.06-fl*.05).a*.6+texture2D(tRock,p*.021-fl*.02).a*.5;
   float lv=smoothstep(.03,.16,ht+(R.a-.5)*.1); float tm=clamp(ht*1.42-smoothstep(.28,.72,cr)*1.12,0.,1.1);
   vec3 hot=vec3(1.,.13,.010)*pow(tm,1.35)*3.6+vec3(1.,.55,.12)*pow(max(tm-.55,0.),2.)*15.;
-  c=mix(c,vec3(.014,.012,.012),lv); gE=gE*(1.-lv)+hot*lv; gR=mix(gR,.55,lv); gSnow*=1.-lv; dN=mix(dN,(R.rg-.5)*2.4,lv);}
+  gRf*=1.-lv; c=mix(c,vec3(.014,.012,.012),lv); gE=gE*(1.-lv)+hot*lv; gR=mix(gR,.55,lv); gSnow*=1.-lv; dN=mix(dN,(R.rg-.5)*2.4,lv);}
  dN*=1./(1.+dist*.0011);
  // Aim marker
  if(uMark.w>0.){float md=length(p-uMark.xy); float w=max(px*1.6,uMark.z*.010); float r=ln(md-uMark.z,w,px)+ln(md-uMark.z*.12,w,px)*.8; float an=atan(p.y-uMark.y,p.x-uMark.x)+uTime*.6;
   r+=ln(md-uMark.z*.86,w*.8,px)*step(.5,fract(an*12./6.2832)); gE+=uMarkC*clamp(r,0.,1.)*uMark.w*3.;}
  return c;
-}`;
+}`; };
 
 export function terrainMesh(t, tex, U) {
   const T = 32, NT = HN / T, W = T * HC, group = new THREE.Group();
   const uni = {
     tHeight: { value: t.tHeight }, tState: { value: t.tState }, tState2: { value: t.tState2 }, tRegion: { value: t.tRegion }, tRoad: { value: t.tRoad },
     tBlocks: U.tBlocks, tGrass: { value: tex.grass }, tRock: { value: tex.rock }, tSand: { value: tex.sand }, tAsphalt: { value: tex.asphalt }, tConcrete: { value: tex.concrete },
-    uTime: U.uTime, uSnow: U.uSnow, uWet: U.uWet, uNight: U.uNight, uPower: U.uPower, uDry: U.uDry, uMark: U.uMark, uMarkC: U.uMarkC, uQuake: U.uQuake
+    uTime: U.uTime, uSnow: U.uSnow, uWet: U.uWet, uNight: U.uNight, uPower: U.uPower, uDry: U.uDry, uRain: U.uRain, uMark: U.uMark, uMarkC: U.uMarkC, uQuake: U.uQuake
   };
-  const mat = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
+  const PARS = fragPars(), mk = far => { const mat = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }); mat.customProgramCacheKey = () => 'ground' + MAP.id + far; if (far) mat.defines = { ...mat.defines, FAR: 1 };
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS)
       .replace('#include <beginnormal_vertex>', VERT_N).replace('#include <begin_vertex>', VERT_P);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS)
       .replace('#include <map_fragment>', 'diffuseColor.rgb=ground();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR,.05,1.);')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(normalize(normalize(vWN)+vec3(dN.x,0.,dN.y)),0.)).xyz);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;');
-  };
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;').replace('#include <opaque_fragment>', 'gl_FragColor=vec4(outgoingLight,1.-clamp(gRf,0.,.92));');
+  }; return mat; }, mat = mk(false);
   const dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   dep.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni);
@@ -353,12 +373,13 @@ export function terrainMesh(t, tex, U) {
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = true; m.customDepthMaterial = dep; group.add(m);
     return { g, at, m };
   });
+  const fg = farGrid(); if (fg) { const m = new THREE.Mesh(fg, mk(true)); m.frustumCulled = false; m.receiveShadow = false; group.add(m); }
   const fr = new THREE.Frustum(), M = new THREE.Matrix4(), bb = new THREE.Box3();
   group.userData.lod = (cam, near) => {
     fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const n = [0, 0, 0];
     for (let j = 0; j < NT; j++) for (let i = 0; i < NT; i++) {
-      const x = i * W - HALF, z = j * W - HALF; bb.min.set(x, -60, z); bb.max.set(x + W, 330, z + W);
+      const x = i * W - HALF, z = j * W - HALF; bb.min.set(x, -60, z); bb.max.set(x + W, Math.max(330, t.top + 40), z + W);
       const d = Math.hypot(Math.max(Math.abs(cam.position.x - x - W / 2) - W / 2, 0), Math.max(Math.abs(cam.position.z - z - W / 2) - W / 2, 0), Math.max(0, cam.position.y - 60) * .7);
       if (!fr.intersectsBox(bb) && d > 260) continue;
       const l = d < near ? 0 : d < near * 2.6 ? 1 : 2; lods[l].at.array.set([x, z, 0], n[l]++ * 3);

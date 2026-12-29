@@ -26,7 +26,7 @@ const SURF = {
   asphalt: `vec3 g=wo(u,190.);float a=fb(u,6.,6);vec2 w=u+vec2(fb(u,10.,4),fb(u+.5,10.,4))*.05;vec3 c=wo(w,5.);
     float cr=smoothstep(.0,.018,c.y-c.x)*.7+.3;float pa=step(.8,wo(u,4.).z);
     return vec2(((1.-g.x)*.35+a*.2+.35)*cr,(a*.6+g.z*.35)*cr-pa*.12);`,
-  ripple: `vec2 w=u+vec2(fb(u,6.,3),fb(u+.4,6.,3))*.07;float a=fb(w,9.,5),b=1.-abs(fb(w+.31,14.,4)*2.-1.);return vec2(a*.6+b*.4,a);`,
+  ripple: `vec2 w=u+vec2(fb(u,6.,3),fb(u+.4,6.,3))*.07;float a=fb(w,9.,5),b=1.-abs(fb(w+.31,14.,4)*2.-1.);return vec2(a*.86+b*b*.14,a);`,
   concrete: `float a=fb(u,5.,7);float s=fb(vec2(u.x,u.y*.25)+.2,32.,4);vec3 p=wo(u,90.);float h=smoothstep(.05,.2,p.x+step(p.z,.9));
     return vec2(.5+a*.2+h*.25,a*.6+s*.3+h*.1);`,
   brick: `vec2 b=u*vec2(16.,48.);float row=floor(b.y);b.x+=mod(row,2.)*.5;vec2 i=vec2(mod(floor(b.x),16.),row),f=fract(b);
@@ -61,46 +61,29 @@ gl_FragColor=vec4(n.xy*.5+.5,clamp(a.y,0.,1.),clamp(a.x,0.,1.));}`
     quad.material.dispose();
     out[k] = rt.texture;
   }
-  renderer.setRenderTarget(null);
+  out.noise3 = noise3(renderer, scene, cam, quad, size > 1024 ? 128 : 64);
+  renderer.setRenderTarget(null); quad.geometry.dispose();
   out.foliage = foliage(size, an);
-  out.noise3 = noise3();
   return out;
 }
 
-// 64-cubed tiling cloud noise: soft lumps in red, fine detail in green.
-function noise3() {
-  const N = 64, d = new Uint8Array(N * N * N * 2), r = new RNG(5);
-  const lat = f => { const a = new Float32Array(f * f * f); for (let i = 0; i < a.length; i++) a[i] = r.next(); return a; };
-  const vals = [4, 8, 16, 32].map(f => ({ f, a: lat(f) }));
-  const pts = [4, 8].map(f => ({ f, x: lat(f), y: lat(f), z: lat(f) }));
-  const s5 = t => t * t * (3 - 2 * t);
-  const vn = (o, x, y, z) => {
-    const f = o.f, X = x * f, Y = y * f, Z = z * f, i = X | 0, j = Y | 0, k = Z | 0, u = s5(X - i), v = s5(Y - j), w = s5(Z - k);
-    const g = (a, b, c) => o.a[((c % f) * f + (b % f)) * f + (a % f)];
-    const l = (a, b, t) => a + (b - a) * t;
-    return l(l(l(g(i, j, k), g(i + 1, j, k), u), l(g(i, j + 1, k), g(i + 1, j + 1, k), u), v), l(l(g(i, j, k + 1), g(i + 1, j, k + 1), u), l(g(i, j + 1, k + 1), g(i + 1, j + 1, k + 1), u), v), w);
-  };
-  const wo = (o, x, y, z) => {
-    const f = o.f, X = x * f, Y = y * f, Z = z * f, i = X | 0, j = Y | 0, k = Z | 0; let m = 9;
-    for (let c = -1; c < 2; c++) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) {
-      const q = (((k + c + f) % f) * f + ((j + b + f) % f)) * f + ((i + a + f) % f);
-      const dx = i + a + o.x[q] - X, dy = j + b + o.y[q] - Y, dz = k + c + o.z[q] - Z, e = dx * dx + dy * dy + dz * dz;
-      if (e < m) m = e;
-    }
-    return 1 - Math.min(1, Math.sqrt(m));
-  };
-  let n = 0;
-  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const a = x / N, b = y / N, c = z / N;
-    const v = vn(vals[0], a, b, c) * .5 + vn(vals[1], a, b, c) * .28 + vn(vals[2], a, b, c) * .14 + vn(vals[3], a, b, c) * .08;
-    const w = wo(pts[0], a, b, c) * .65 + wo(pts[1], a, b, c) * .35;
-    d[n++] = Math.max(0, Math.min(255, (v * .55 + w * .5 - .02) * 255));
-    d[n++] = Math.max(0, Math.min(255, (vn(vals[2], a, b, c) * .5 + vn(vals[3], a, b, c) * .3 + wo(pts[1], a, b, c) * .25) * 255));
-  }
-  const t = new THREE.Data3DTexture(d, N, N, N);
-  t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter;
-  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
-  return t;
+// 128-cubed tiling cloud noise, painted slice by slice on the graphics card.
+// Red: billowing lumps. Green: fine detail. Blue: finest wisps. Alpha: slow, wide variation.
+function noise3(renderer, scene, cam, quad, N) {
+  const rt = new THREE.WebGL3DRenderTarget(N, N, N, { depthBuffer: false, generateMipmaps: false });
+  const t = rt.texture; t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  const m = quad.material = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, uniforms: { z: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `varying vec2 u;uniform float z;
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973)+vec3(.11,.23,.37));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float gn(vec3 p,float f){vec3 i=floor(p),w=fract(p);vec3 q=w*w*w*(w*(w*6.-15.)+10.);float r=0.;for(int c=0;c<8;c++){vec3 o=vec3(c&1,(c>>1)&1,(c>>2)&1);vec3 g=h3(mod(i+o,f))*2.-1.;float d=dot(g,w-o);vec3 k=mix(1.-q,q,o);r+=d*k.x*k.y*k.z;}return r;}
+float wo(vec3 p,float f){vec3 i=floor(p),w=fract(p);float m=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int k=-1;k<=1;k++){vec3 o=vec3(x,y,k);vec3 r=o+h3(mod(i+o,f)+7.)-w;m=min(m,dot(r,r));}return 1.-clamp(sqrt(m),0.,1.);}
+float pf(vec3 p,float f){return gn(p*f,f)+gn(p*f*2.,f*2.)*.5+gn(p*f*4.,f*4.)*.25+gn(p*f*8.,f*8.)*.12;}
+float wf(vec3 p,float f){return wo(p*f,f)*.625+wo(p*f*2.,f*2.)*.25+wo(p*f*4.,f*4.)*.125;}
+void main(){vec3 p=vec3(u,z);float pe=pf(p,4.)*.62+.5;float w=wf(p,4.);float r=clamp((pe*.62+w*.62-.60)*1.55+.5,0.,1.);float g=clamp((wf(p,8.)-.46)*1.9+.5,0.,1.);float b=clamp((wf(p,16.)-.46)*1.9+.5,0.,1.);gl_FragColor=vec4(r,g,b,clamp(pf(p+.37,2.)*.75+.5,0.,1.));}`
+  });
+  for (let i = 0; i < N; i++) { m.uniforms.z.value = (i + .5) / N; renderer.setRenderTarget(rt, i); renderer.render(scene, cam); }
+  m.dispose(); return t;
 }
 
 // Leaf cluster, pine branch, palm frond and grass tuft, painted leaf by leaf into one sheet.
@@ -113,14 +96,14 @@ function foliage(size, an) {
     g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .4, -w, l, 0); g.quadraticCurveTo(l * .4, w, 0, 0); g.fill();
     g.strokeStyle = 'rgba(230,240,180,.35)'; g.lineWidth = size / 2048; g.beginPath(); g.moveTo(0, 0); g.lineTo(l * .95, 0); g.stroke(); g.restore();
   };
-  const green = (b, hue = 92, s = 45) => [`hsl(${hue + r.r(-9, 9)} ${s}% ${b * 1.25}%)`, `hsl(${hue + r.r(-9, 9)} ${s}% ${b}%)`, `hsl(${hue} ${s}% ${b * .68}%)`];
+  const green = (b, hue = 86, s = 34) => { const h = hue + r.r(-16, 14), t = s + r.r(-8, 6); return [`hsl(${h - 4} ${t}% ${b * 1.28}%)`, `hsl(${h} ${t}% ${b}%)`, `hsl(${h + 6} ${t}% ${b * .62}%)`]; };
   const clip = (qx, qy, f) => { g.save(); g.beginPath(); g.rect(qx * h, qy * h, h, h); g.clip(); g.translate(qx * h, qy * h); f(); g.restore(); };
   clip(0, 0, () => {
     g.strokeStyle = '#4a3a28'; g.lineWidth = h * .008;
     for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(h * .5, h * .5); const a = r.r(0, TAU); g.quadraticCurveTo(h * (.5 + Math.cos(a) * .2), h * (.5 + Math.sin(a) * .2), h * (.5 + Math.cos(a + .3) * .4), h * (.5 + Math.sin(a + .3) * .4)); g.stroke(); }
-    for (let i = 0; i < 260; i++) {
-      const a = r.r(0, TAU), d = Math.sqrt(r.next()) * .4, b = 20 + 26 * (i / 260) + r.r(-4, 4);
-      leaf(h * (.5 + Math.cos(a) * d), h * (.5 + Math.sin(a) * d), h * r.r(.07, .105), h * r.r(.022, .034), a + r.r(-1.1, 1.1), green(b));
+    for (let i = 0; i < 420; i++) {
+      const a = r.r(0, TAU), d = Math.sqrt(r.next()) * .41, b = 15 + 26 * (i / 420) + r.r(-5, 6);
+      leaf(h * (.5 + Math.cos(a) * d), h * (.5 + Math.sin(a) * d), h * r.r(.052, .084), h * r.r(.016, .027), a + r.r(-1.1, 1.1), green(b));
     }
   });
   clip(1, 0, () => {

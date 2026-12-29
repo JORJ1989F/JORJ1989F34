@@ -93,7 +93,7 @@ export class Water {
       let f = foam[k] * dec; if (v > .04) { const x = (sp / (G * D) - .62) * .55 + (br > 1.6 ? (br - 1.6) * .22 : 0); if (x > 0) f += x * dt * 1.6; } foam[k] = f > .85 ? .85 : f;
       if (sp * v > en) en = sp * v; if (b[k] > 1.2 && v > ml && !this.blocked[k]) ml = v;
     }
-    this.energy = en; this.maxLand = ml;
+    this.energy = en; this.maxLand = ml; if (!(en < 1e7) || !(ml < 400)) { this.level = 0; this.waves.length = this.sources.length = 0; this.rain = 0; for (let k = 0; k < NN; k++) { h[k] = Math.max(0, -b[k]); qx[k] = qz[k] = foam[k] = this.u[k] = this.v[k] = 0; } this.energy = this.maxLand = 0; }
     // Open edges follow the far ocean.
     for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) for (const k of [r * N + i, (N - 1 - r) * N + i, i * N + r, i * N + N - 1 - r]) {
       if (b[k] > -1) continue; const x = (k % N + .5) * SC - HALF, z = ((k / N | 0) + .5) * SC - HALF; h[k] = Math.max(0, this.far(x, z) - b[k]);
@@ -132,8 +132,8 @@ void main(){
  if(k>0.)s=mix(s,wTex(p),k);
  float dep=k>0.?s.a:44.; float at=smoothstep(.4,14.,dep)*(1.-.75*smoothstep(1500.,6000.,length(p)));
  vec3 o=vec3(p.x,s.r,p.y); vec3 n=vec3(0.,1.,0.); float wd=atan(uWind.z,uWind.x+.0001); float cr=0.;
- for(int i=0;i<6;i++){float f=float(i);float a=wd+(fract(sin(f*12.98+1.)*437.5)-.5)*1.7;vec2 d=vec2(cos(a),sin(a));float L=92.*pow(.62,f);float w=6.2832/L;float A=uWaveA*pow(.63,f)*at;
-  float ph=w*dot(d,p)-sqrt(9.8*w)*uTime*1.15+f*2.1;float q=.75;o.xz-=d*q*A*sin(ph);o.y+=A*cos(ph);n.xz+=d*w*A*sin(ph);n.y-=q*w*A*cos(ph)*.5;cr+=cos(ph)*pow(.7,f);}
+ for(int i=0;i<9;i++){float f=float(i);float a=wd+(fract(sin(f*12.98+1.)*437.5)-.5)*(1.1+f*.16);vec2 d=vec2(cos(a),sin(a));float L=128.*pow(.69,f);float w=6.2832/L;float A=uWaveA*.82*pow(.70,f)*at;
+  float ph=w*dot(d,p)-sqrt(9.8*w)*uTime*1.15+f*2.1;float q=.82;o.xz-=d*q*A*sin(ph);o.y+=A*cos(ph);n.xz+=d*w*A*sin(ph);n.y-=q*w*A*cos(ph)*.5;cr+=cos(ph)*pow(.74,f)*.86;}
  float e=6.; vec2 g=vec2(0.); if(k>.5)g=vec2(wTex(p-vec2(e,0.)).r-wTex(p+vec2(e,0.)).r,wTex(p-vec2(0.,e)).r-wTex(p+vec2(0.,e)).r)/(2.*e); else g=vec2(farSea(p-vec2(e,0.))-farSea(p+vec2(e,0.)),farSea(p-vec2(0.,e))-farSea(p+vec2(0.,e)))/(2.*e);
  n.xz+=clamp(g,-1.2,1.2)*step(.03,s.a);
  vW=o; vN=normalize(n); vS=s; vCrest=cr*at; gl_Position=projectionMatrix*viewMatrix*vec4(o,1.);
@@ -141,30 +141,37 @@ void main(){
 const FS = /* glsl */`
 ${HEIGHT_GLSL} ${SKY_GLSL}
 varying vec3 vW; varying vec3 vN; varying vec4 vS; varying float vCrest;
-uniform sampler2D tRip,tSand,tRock; uniform vec3 uSunDir,uSunCol,uAmb,uFogCol,uBloom; uniform float uFogD,uTime,uFreeze,uRain,uWaveA; uniform vec4 uMark; uniform vec3 uMarkC;
+uniform sampler2D tRip,tSand,tRock; uniform vec3 uSunDir,uSunCol,uAmb,uFogCol,uBloom; uniform float uFogD,uTime,uFreeze,uRain,uWaveA,uWindS; uniform vec2 uWindN; uniform vec4 uMark; uniform vec3 uMarkC;
+// Ripples run across the wind: long crests, short from front to back
+vec2 rip(vec2 p,float s,vec2 o,vec2 d){vec2 q=vec2(dot(p,d),dot(p,vec2(-d.y,d.x))*.52);vec2 n=texture2D(tRip,q*s+o).rg-.5;n.y*=.52;return n.x*d+n.y*vec2(-d.y,d.x);}
+// Plates of drifting ice: distance to the nearest crack, and a number for each plate
+vec4 floes(vec2 x,float k){vec2 n=floor(x),f=fract(x),mg,mr;float md=8.,id=0.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),h=fract(sin(vec2(dot(n+g,vec2(127.1,311.7)),dot(n+g,vec2(269.5,183.3))))*43758.5453);vec2 r=g+h*.9-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;id=fract(h.x*17.3+h.y*5.1);}}
+ md=8.;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),h=fract(sin(vec2(dot(n+g,vec2(127.1,311.7)),dot(n+g,vec2(269.5,183.3))))*43758.5453);vec2 r=g+h*.9-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}return vec4(md,id,0.,0.);}
 void main(){
  vec2 p=vW.xz; bool dom=max(abs(p.x),abs(p.y))<${HALF}.; float bed=dom?terrainH(p):-44.; float dep=vW.y-bed; if(dep<.015)discard;
  vec3 V=cameraPosition-vW; float dist=length(V); V/=dist;
- float t=uTime; vec2 w1=(texture2D(tRip,p*.021+vec2(t*.011,t*.007)).rg-.5),w2=(texture2D(tRip,p*.053-vec2(t*.013,-t*.017)).rg-.5),w3=(texture2D(tRip,p*.13+vec2(-t*.03,t*.024)).rg-.5),w4=(texture2D(tRip,p*.0061+vec2(t*.003,-t*.002)).rg-.5);
- float cho=.55+uWaveA*.35; vec2 dn=(w1*1.3+w2*.9+w3*.35*smoothstep(500.,60.,dist)+w4*1.5)*cho; dn*=mix(1.,.12,uFreeze)*(1.-smoothstep(300.,5000.,dist)*.6)*smoothstep(.0,.5,dep);
+ float t=uTime; vec2 da=dot(uWindN,uWindN)>.5?uWindN:vec2(.8,.6),db=normalize(da+vec2(-da.y,da.x)*.45),dc=normalize(da-vec2(-da.y,da.x)*.6);vec2 w1=rip(p,.019,vec2(-t*.012,.0),da),w2=rip(p,.049,vec2(-t*.022,.3),db),w3=rip(p,.14,vec2(-t*.05,.6),dc),w4=rip(p,.0058,vec2(-t*.004,.1),dc);
+ float cho=.55+uWaveA*.35; vec2 dn=(w1*1.05+w2*.75+w3*.55*smoothstep(420.,40.,dist)+w4*1.1)*cho*(.75+.5*texture2D(tRip,p*.0023+t*.0011).b); dn*=mix(1.,.12,uFreeze)*(1.-smoothstep(300.,5000.,dist)*.6)*smoothstep(.0,.5,dep);
  if(uRain>.05&&dist<220.){vec2 q=p*1.6;vec2 i=floor(q);float r=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5);float a=fract(t*1.6+r);vec2 c=fract(q)-.5;float d=length(c);dn+=normalize(c+.001)*sin((d-a*.5)*40.)*smoothstep(.12,.0,abs(d-a*.5))*(1.-a)*.8*uRain*step(r,uRain);}
  vec3 N=normalize(vN+vec3(dn.x,0.,dn.y)); if(dot(N,V)<.02)N=normalize(N+V*(.03-dot(N,V)));
  float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); F=min(F,.9);
- vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 sky=skyTex(R);
+ vec3 R=reflect(-V,N); R.y=abs(R.y)+.015+.13*smoothstep(150.,3500.,dist); R=normalize(R); vec3 sky=skyTex(R);
  float mud=smoothstep(.25,.75,vS.b); float shal=exp(-dep*.13);
  vec3 light=uSunCol*max(uSunDir.y,.0)*.55+uAmb;
- vec3 body=mix(vec3(.004,.030,.052),vec3(.020,.185,.175),shal); body=mix(body,vec3(.11,.082,.050),mud); body=mix(body,uBloom,step(.001,uBloom.r+uBloom.g+uBloom.b)*.75);
- body+=vec3(.01,.12,.10)*pow(max(vCrest,0.)*.3,2.)*(1.-mud)*max(dot(V,-uSunDir)*.5+.5,0.);
+ vec3 body=mix(vec3(.0035,.0175,.0285),vec3(.026,.108,.100),shal); body=mix(body,vec3(.105,.080,.052)*(.8+.4*texture2D(tRip,p*.02).b),mud); body=mix(body,uBloom,step(.001,uBloom.r+uBloom.g+uBloom.b)*.75);
+ body+=vec3(.012,.085,.070)*pow(max(vCrest,0.)*.3,2.)*(1.-mud)*(.25+max(dot(V,-uSunDir)*.5+.5,0.));
  body*=light*1.25; vec3 c=mix(body,sky,F);
- vec3 H=normalize(V+uSunDir); float nh=max(dot(N,H),0.); float sp=pow(nh,900.)*14.+pow(nh,130.)*.55; c+=uSunCol*sp*step(0.,uSunDir.y)*(1.-uFreeze*.7);
+ vec3 H=normalize(V+uSunDir); float nh=max(dot(N,H),0.); float sp=pow(nh,1100.)*11.+pow(nh,160.)*.42; c+=uSunCol*sp*step(0.,uSunDir.y)*(1.-uFreeze*.7);
  float fn=texture2D(tRip,p*.034+w1*.16+t*.006).b*.62+texture2D(tRip,p*.12-w2*.1-t*.012).a*.34+texture2D(tRip,p*.41+t*.02).b*.16;
  float ed=(1.-smoothstep(.0,1.1+uWaveA*.8,dep+sin(t*.9+p.x*.05+p.y*.043)*.35))*.75*(1.-smoothstep(.18,.42,vS.b)*.88); float cap=smoothstep(1.5,3.4,vCrest*min(uWaveA,2.2))*.9;
  float f0=clamp(vS.g*1.25*(dom?1.:0.)+ed+cap,0.,1.); float fm=smoothstep(.98-f0*.78,1.18-f0*.62,fn+.06)*smoothstep(.04,.30,f0); fm*=smoothstep(.02,.14,dep);
+ if(uWindS>16.){vec2 ws=vec2(dot(p,uWindN),dot(p,vec2(-uWindN.y,uWindN.x)));float sk=texture2D(tRip,ws*vec2(.0045,.052)+vec2(-t*.05,0.)).b*.6+texture2D(tRip,ws*vec2(.013,.17)+vec2(-t*.11,0.)).b*.4;fm=max(fm,smoothstep(.56,.74,sk)*smoothstep(16.,48.,uWindS)*.55*smoothstep(1.,6.,dep));}
  vec3 fc=mix(vec3(.46,.50,.52),vec3(.26,.21,.155),mud*.85)*light*(.55+.6*fn); c=mix(c,fc,fm*.93);
  float al=clamp(1.-exp(-dep*(mix(.33,1.9,mud)))+F*.8+fm,0.,1.); al=max(al,smoothstep(5.,30.,dep));
- if(uFreeze>.01){float ck=texture2D(tRock,p*.018).a;float ice=smoothstep(1.-uFreeze,1.25-uFreeze,ck*.5+.45);vec3 ic=mix(vec3(.55,.68,.76),vec3(.85,.9,.95),texture2D(tSand,p*.05).b)*light;c=mix(c,mix(ic,sky,F*.4),ice*.93);al=mix(al,1.,ice);}
+ if(uFreeze>.01){vec4 vo=floes(p*.036+w4*.8,uFreeze);float sz=smoothstep(.02,.07,vo.x-(1.-uFreeze)*.10);float ice=max(sz*step(vo.y,uFreeze*1.55),smoothstep(.8,1.,uFreeze)*.96);{vec4 v2=floes(p*.15+w4*3.+9.,uFreeze);ice=max(ice,smoothstep(.05,.12,v2.x)*step(v2.y,uFreeze*.9)*.85);}float ck=texture2D(tRock,p*.018).a;vec3 ic=mix(vec3(.34,.50,.58),mix(vec3(.62,.70,.75),vec3(.80,.85,.90),texture2D(tSand,p*.05).b),smoothstep(.03,.16,vo.x+.02))*(.86+.24*fract(vo.y*7.3))*light*.92;ic*=.88+.16*ck;c=mix(c,mix(ic,sky,F*.4),ice*.93);al=mix(al,1.,ice);}
  if(uMark.w>0.){float md=length(p-uMark.xy),px=fwidth(md)*1.5;c+=uMarkC*(1.-smoothstep(px,px*2.,abs(md-uMark.z)))*uMark.w*2.;}
- float fg=1.-exp(-uFogD*uFogD*dist*dist); c=mix(c,uFogCol,fg); al=mix(al,1.,fg);
+ al=max(al,smoothstep(500.,2200.,dist));
  gl_FragColor=vec4(c,al);
 }`;
 
@@ -175,16 +182,16 @@ export function waterMesh(water, terrain, tex, U) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const A = [0, 1, 2, 3].map(() => new THREE.Vector4()), B = [0, 1, 2, 3].map(() => new THREE.Vector4(1, 0, 0, 0));
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: true,
+    vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor, // alpha 0 marks a mirror for the reflection pass
     uniforms: {
       tHeight: { value: terrain.tHeight }, tWater: { value: water.tex }, tRip: { value: tex.ripple }, tSand: { value: tex.sand }, tRock: { value: tex.rock }, tSky: U.tSky,
       uTsA: { value: A }, uTsB: { value: B }, uTime: U.uTime, uSea: { value: 0 }, uWaveA: U.uWaveA, uWind: U.uWind, uSunDir: U.uSunDir, uSunCol: U.uSunCol, uAmb: U.uAmb,
-      uFogCol: U.uFogCol, uFogD: U.uFogD, uFreeze: U.uFreeze, uRain: U.uRain, uMark: U.uMark, uMarkC: U.uMarkC, uBloom: U.uBloom
+      uFogCol: U.uFogCol, uFogD: U.uFogD, uFreeze: U.uFreeze, uRain: U.uRain, uMark: U.uMark, uMarkC: U.uMarkC, uBloom: U.uBloom, uWindS: { value: 0 }, uWindN: { value: new THREE.Vector2(1, 0) }
     }
   }));
   m.frustumCulled = false; m.renderOrder = 1;
   m.userData.sync = () => {
-    m.material.uniforms.uSea.value = water.level;
+    m.material.uniforms.uSea.value = water.level; const wv = U.uWind.value, ws = Math.hypot(wv.x, wv.z) || 1; m.material.uniforms.uWindS.value = ws; m.material.uniforms.uWindN.value.set(wv.x / ws, wv.z / ws);
     for (let i = 0; i < 4; i++) { const w = water.waves[i]; if (w) { A[i].set(w.dx, w.dz, w.s, w.A); B[i].set(w.w, w.n, w.tr, 0); } else A[i].w = 0; }
   };
   return m;
