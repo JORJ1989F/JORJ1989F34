@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Force Majeure</title>
-<meta name="claude:search" content="Force Majeure is a 3D natural disaster simulator game that runs in the browser at up to 4K. Pick any of 500 disasters from a searchable field guide and set them off in six places where they really happen: a volcanic island city, a Great Plains farm town, a fault-line desert city, an alpine village, a low hurricane coast and an arctic harbor. Buildings, trees, cars and water all react. A Just watch mode plays disasters by itself and cuts between helicopter, rooftop, street, boat, traffic camera and drone views. It also has a survival mode on foot, ten challenges and photo capture. Other names: disaster sandbox, city destruction game, tornado simulator.">
+<meta name="claude:search" content="Force Majeure is a 3D natural disaster simulator game that runs in the browser at up to 4K. Pick any of 600 disasters, 100 of them extinction-level events such as moonfall, a black hole or a red giant Sun, from a searchable field guide and set them off in six places where they really happen: a volcanic island city, a Great Plains farm town, a fault-line desert city, an alpine village, a low hurricane coast and an arctic harbor. Buildings, trees, cars and water all react. A Just watch mode plays disasters by itself and cuts between helicopter, rooftop, street, boat, traffic camera and drone views, and Watch all plays every one in order. Films export to MP4 with sound at up to 4K. It also has a survival mode on foot, ten challenges and photo capture. Other names: disaster sandbox, city destruction game, tornado simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="author" content="Produced by Jack Orville Rose Jr">
-<meta name="description" content="A 4K natural disaster simulator with 500 disasters in six places. Produced by Jack Orville Rose Jr.">
+<meta name="description" content="A 4K natural disaster simulator with 600 disasters in six places. Produced by Jack Orville Rose Jr.">
 <!-- Produced by Jack Orville Rose Jr. -->
 <script>/* The play window: where the game sits on the screen. Produced by Jack Orville Rose Jr.
    Title, menus and gameplay all live inside one box. It starts a little bigger than one third of the screen, and is drawn at the same cost as one third, which keeps the graphics card cool.
@@ -34,7 +34,7 @@ body{margin:0;position:fixed;left:var(--bx,0);top:var(--by,0);width:var(--bw,100
 html.boxed{background:#0b0d0f radial-gradient(110% 90% at 50% 45%,#1a2024,#0b0d0f 70%);cursor:zoom-in}html.boxed body{cursor:auto;outline:1px solid #ffffff30;box-shadow:0 30px 90px #000}
 html.boxed::after{content:"Small window, to go easy on your graphics card. Click out here to fill the browser.";position:fixed;left:16px;right:16px;top:calc(var(--by) + var(--bh) + 18px);text-align:center;font:600 14px/1.4 Overpass,Arial,sans-serif;color:#8f989f;pointer-events:none}
 body{color:var(--sign);font:16px/1.45 Overpass,"Highway Gothic",Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
-canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;outline:none;touch-action:none}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;border-radius:4px;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
@@ -74,10 +74,10 @@ svg.ic{width:1em;height:1em;display:block;fill:none;stroke:currentColor;stroke-w
 </style>
 <section id="title" hidden>
   <h1><svg viewBox="0 0 56 95" aria-hidden="true"><path d="M4 0v95" stroke="#f7f6f2" stroke-width="5"/><path d="M8 3h46v40H8z" fill="#d62a1e"/><path d="M22 14h18v18H22z" fill="#0f1214"/><path d="M8 48h46v40H8z" fill="#d62a1e"/><path d="M22 59h18v18H22z" fill="#0f1214"/></svg><span>Force Majeure</span></h1>
-  <p class="sub">500 natural disasters in six places. Set them off, try to live through them, or just watch.</p>
+  <p class="sub">600 natural disasters in six places, 100 of them extinctions. Set them off, try to live through them, or just watch.</p>
   <button id="mPlace"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><b></b><span>Change place</span></button>
-  <nav><button id="mSand">Unleash</button><button id="mWatch">Just watch</button><button id="mSurv">Survive</button><button id="mChal">Challenges</button><button id="mGuide">Field guide</button></nav>
-  <footer><span>Produced by Jack Orville Rose Jr.</span><span id="best"></span><button id="mSet">Settings</button><button id="mHelp">Controls</button></footer>
+  <nav><button id="mSand">Unleash</button><button id="mWatch">Just watch</button><button id="mAll">Watch all</button><button id="mSurv">Survive</button><button id="mChal">Challenges</button><button id="mGuide">Field guide</button></nav>
+  <footer><span>Produced by Jack Orville Rose Jr.</span><span id="best"></span><button id="mFilm">Export to MP4</button><button id="mSet">Settings</button><button id="mHelp">Controls</button></footer>
 </section>
 <span id="share"></span>
 
@@ -117,6 +117,7 @@ body.clean #hud{display:none}
     <button class="t num" id="tHour" title="Time of day (T)">17:36</button><button class="t" id="tSpeed" title="Speed (P)">1&times;</button>
     <button id="tCam" title="Camera: follow, cut between views, or stay put (C)" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4"/></svg></button>
     <button id="tPhoto" title="Take a 4K photo (K)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+    <button id="tFilm" title="Export to MP4 (M)" aria-label="Export to MP4"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 5v14M16 5v14M4 9.7h4M4 14.3h4M16 9.7h4M16 14.3h4"/></svg></button>
     <button id="tReset" title="Rebuild everything (R)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg></button>
     <button id="tSize" title="Window size (F)"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
     <button id="tPlace" title="Change place"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
@@ -128,7 +129,7 @@ body.clean #hud{display:none}
   <button id="steer" hidden aria-pressed="false">Steer the tornado</button>
   <div id="dock" class="plate">
     <div class="row"><div class="flag" id="dfl"><i></i></div><div class="id"><div id="dn"></div><div id="df"></div></div><button id="go">Unleash</button></div>
-    <div class="row2"><div id="pow" role="radiogroup" aria-label="Power"></div><button class="alt" id="all">All 500</button><button class="alt" id="rand">Surprise me</button><div id="quick" aria-label="Recent and favorite disasters"></div></div>
+    <div class="row2"><div id="pow" role="radiogroup" aria-label="Power"></div><button class="alt" id="all">All 600</button><button class="alt" id="rand">Surprise me</button><div id="quick" aria-label="Recent and favorite disasters"></div></div>
   </div>
 </div>
 
@@ -154,7 +155,7 @@ body.clean #hud{display:none}
 #toast{position:fixed;z-index:35;left:50%;top:22%;transform:translateX(-50%);padding:10px 20px 7px;font-weight:700;font-size:18px;background:var(--sign);color:var(--ink);border-radius:5px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:88cqw}#toast.on{opacity:1}
 #show{position:fixed;z-index:12;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));min-height:44px;padding:4px 16px 0;background:rgba(15,18,20,.72);font-weight:700}
 </style>
-<aside id="guide" hidden aria-label="Field guide"><header><div class="h"><h2>Field guide</h2><button class="x" id="gx" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><p class="sum num" id="gs"></p><input id="q" type="search" placeholder="Search 500 disasters" autocomplete="off" aria-label="Search disasters"></header><div id="cats"></div><div id="list"></div></aside>
+<aside id="guide" hidden aria-label="Field guide"><header><div class="h"><h2>Field guide</h2><button class="x" id="gx" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><p class="sum num" id="gs"></p><input id="q" type="search" placeholder="Search 600 disasters" autocomplete="off" aria-label="Search disasters"></header><div id="cats"></div><div id="list"></div></aside>
 <div class="modal" id="settings" hidden><div role="dialog" aria-label="Settings"><div class="h"><h2>Settings</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
   <div class="set"><label for="sWin">Window<small>Smaller is lighter on the graphics card.</small></label><select id="sWin"><option value="third">One third of the screen</option><option value="cozy">A bit bigger than a third</option><option value="half">Half</option><option value="two">Two thirds</option><option value="full">Fill the browser</option></select>
   <label for="sRes">Resolution<small>Auto fits the window and eases off if things slow down.</small></label><select id="sRes"><option value="auto">Auto</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K, 2160p</option></select>
@@ -164,16 +165,33 @@ body.clean #hud{display:none}
   <label for="sHour">Time of day</label><input id="sHour" type="range" min="0" max="23.9" step=".1"></div>
   <div class="btns"><button id="sFull">Full screen</button></div><p style="color:var(--dim);font-size:14px;margin:18px 0 0">Force Majeure. Produced by Jack Orville Rose Jr.</p></div></div>
 <div class="modal" id="help" hidden><div role="dialog" aria-label="Controls"><div class="h"><h2>Controls</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-  <h3 style="margin-top:0">Unleash and Challenges</h3><dl class="keys"><dt>Click or tap</dt><dd>Set off the disaster there</dd><dt>Drag</dt><dd>Turn the view</dd><dt>Right-drag, WASD or two fingers</dt><dd>Move around</dd><dt>Wheel or pinch</dt><dd>Zoom</dd><dt>G / X</dt><dd>Field guide / Surprise me</dd><dt>1 to 4</dt><dd>Power</dd><dt>Steer button</dt><dd>Shows up with a tornado. Turn it on, then click where the funnel should go</dd><dt>C, H, K</dt><dd>Camera (follow, cut between views, stay put), hide controls, 4K photo</dd><dt>T, P, R</dt><dd>Time of day, speed, rebuild</dd><dt>F</dt><dd>Small window or fill the browser</dd></dl>
-  <h3>Just watch</h3><dl class="keys"><dt>N</dt><dd>New view</dd><dt>V</dt><dd>Hold this view</dd><dt>Right arrow</dt><dd>Next disaster</dd><dt>Space</dt><dd>Pause</dd><dt>U</dt><dd>Take over from here</dd></dl>
+  <h3 style="margin-top:0">Unleash and Challenges</h3><dl class="keys"><dt>Click or tap</dt><dd>Set off the disaster there</dd><dt>Drag</dt><dd>Turn the view</dd><dt>Right-drag, WASD or two fingers</dt><dd>Move around</dd><dt>Wheel or pinch</dt><dd>Zoom</dd><dt>G / X</dt><dd>Field guide / Surprise me</dd><dt>1 to 4</dt><dd>Power</dd><dt>Steer button</dt><dd>Shows up with a tornado. Turn it on, then click where the funnel should go</dd><dt>C, H, K, M</dt><dd>Camera (follow, cut between views, stay put), hide controls, 4K photo, export to MP4</dd><dt>T, P, R</dt><dd>Time of day, speed, rebuild</dd><dt>F</dt><dd>Small window or fill the browser</dd></dl>
+  <h3>Just watch and Watch all</h3><dl class="keys"><dt>N</dt><dd>New view</dd><dt>V</dt><dd>Hold this view</dd><dt>Right arrow, left arrow</dt><dd>Next disaster, previous disaster (Watch all)</dd><dt>Space</dt><dd>Pause</dd><dt>U, M</dt><dd>Take over from here, export to MP4</dd></dl>
   <h3>Survive</h3><dl class="keys"><dt>WASD and mouse</dt><dd>Run and look. Click the view to capture the mouse</dd><dt>Shift, Space, E</dt><dd>Sprint, jump, use a shelter</dd><dt>Phone</dt><dd>Left thumb runs, right thumb looks</dd><dt>Gamepad</dt><dd>Sticks, A to jump, X to use, right trigger to sprint</dd></dl></div></div>
 <div class="modal" id="place" hidden><div role="dialog" aria-label="Places"><div class="h"><h2>Places</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="pl"></div></div></div>
 <div class="modal" id="chal" hidden><div role="dialog" aria-label="Challenges"><div class="h"><h2>Challenges</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="cl"></div></div></div>
+<div class="modal" id="allm" hidden><div role="dialog" aria-label="Watch all"><div class="h"><h2>Watch all 600</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <p class="lead">Every disaster in field guide order, each in a place where it can happen. All 600 take about eight hours. <span id="aNow"></span></p><div class="btns"><button id="aGo" hidden></button><button id="aNew">Start from No. 1</button></div><h3>Or start at a chapter</h3><div id="al"></div></div></div>
+<div class="modal" id="filmm" hidden><div role="dialog" aria-label="Export to MP4"><div class="h"><h2>Export to MP4</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="set"><label for="fWhat">What to film</label><select id="fWhat"></select><label for="fLen">Length</label><select id="fLen"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="1800">30 minutes</option><option value="0">Until I stop it</option></select>
+  <label for="fSize">Size</label><select id="fSize"><option value="720">720p</option><option value="1080">1080p</option><option value="2160">4K, 2160p</option></select><label for="fShape">Shape</label><select id="fShape"><option value="wide">Wide, 16:9</option><option value="tall">Tall, 9:16</option><option value="square">Square</option></select>
+  <label for="fFps">Frame rate</label><select id="fFps"><option value="30">30</option><option value="60">60</option></select><label for="fNames">Names on the picture</label><select id="fNames"><option value="1">Yes</option><option value="0">No</option></select><label for="fSnd">Sound</label><select id="fSnd"><option value="1">Yes</option><option value="0">No</option></select></div>
+  <p class="lead" id="fNote" style="margin-top:16px"></p><div class="btns"><button id="fGo">Make the film</button><button id="fLive" title="Records the game as you play it, without the buttons">Record live instead</button></div></div></div>
+<div class="modal" id="filmd" hidden><div role="dialog" aria-label="Your film"><div class="h"><h2>Your film</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><video id="fv" controls playsinline></video><p class="lead num" id="fd" style="margin-top:12px"></p><div class="btns"><button id="fSave">Save MP4</button><button id="fMore">Film another</button></div></div></div>
+<div class="modal" id="filme" hidden><div role="alertdialog" aria-label="Film not finished"><h2 style="margin-bottom:10px">Film not finished</h2><p class="lead" id="fErr"></p><div class="btns"><button id="fTry">Try again</button><button data-x>Close</button></div></div></div>
+<div id="fbar" class="plate" hidden role="status"><div class="t"><b class="num" id="ft"></b><span class="num" id="fs2"></span></div><div class="bar"><i id="fp"></i></div><div class="bs"><button id="fStop">Finish now</button><button id="fNo">Cancel</button></div></div>
+<button id="recs" hidden title="Stop recording (M)"><i></i><span class="num" id="rect">0:00</span>Stop</button>
 <div class="modal" id="lost" hidden><div role="alertdialog" aria-label="Graphics stopped"><h2 style="margin-bottom:10px">The graphics card stopped</h2><p id="lostp" style="margin:0"></p><div class="btns"><button id="lostb">Reload</button></div></div></div>
 <div class="modal" id="res2" hidden><div role="dialog" aria-label="Result"><h2 id="rt" style="margin-bottom:10px"></h2><p id="rp"></p><div class="btns"><button id="rAgain">Try again</button><button id="rMenu">Main menu</button></div></div></div>
 
 <style>
-@container box (max-width:600px){.keys{grid-template-columns:1fr;gap:0}.keys dd{margin-bottom:9px}.set{gap:12px}.set select,.set input[type=range]{width:150px}}
+.lead{margin:0;font-size:16px;color:#d3d8dc}#allm .lead+.btns{margin-top:16px}.btns button:first-child[hidden]+button{background:var(--flag);color:#fff}
+#al{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:7px}#al button{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--ink2);padding:7px 13px 7px 7px}#al button:hover{background:#2c343a}#al .flag{width:38px;height:38px;border-radius:3px}#al b{font-weight:700;font-size:16px;line-height:1.15;padding-top:3px}#al span{color:var(--dim);font-size:14px;padding-top:3px;font-variant-numeric:tabular-nums}
+#fv{width:100%;max-height:52cqh;background:#000;border-radius:4px;display:block}#filmm select{width:min(270px,46cqw)}#filmm .set{gap:9px 18px}
+#fbar{position:fixed;z-index:36;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);width:min(560px,calc(100cqw - 24px));padding:11px 14px 12px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}#fbar .t{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}#fbar b{font-weight:700;font-size:16px}#fbar .t span{color:var(--dim);font-size:14px}#fbar .bar{grid-column:1;height:6px;background:var(--ink2);border-radius:3px;overflow:hidden}#fbar .bar i{display:block;height:100%;width:0;background:var(--flag)}#fbar .bs{grid-row:1/3;grid-column:2;display:flex;gap:6px}#fbar button{min-height:44px;padding:4px 14px 0;font-weight:700;font-size:15px;background:var(--ink2)}#fbar button:hover{background:#2c343a}
+#recs{position:fixed;z-index:34;left:calc(14px + var(--sl));top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:9px;min-height:46px;padding:4px 16px 1px 13px;background:rgba(15,18,20,.90);font-weight:700;font-size:15px}#recs i{width:13px;height:13px;border-radius:50%;background:#ff3b2d;margin-top:-3px}#recs:hover{background:#2a3137}
+body.filming #wBar,body.filming #toast{display:none}body.filming canvas{cursor:default!important}
+@container box (max-width:600px){#fbar{grid-template-columns:1fr}#fbar .bs{grid-row:auto;grid-column:1}#fbar .bs button{flex:1}.keys{grid-template-columns:1fr;gap:0}.keys dd{margin-bottom:9px}.set{gap:12px}.set select,.set input[type=range]{width:150px}}
 #place>div{width:min(860px,100%)}#pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px}
 #pl button{text-align:left;background:var(--ink2);display:grid;align-content:start;overflow:hidden;padding:0 0 10px;border-radius:6px}#pl button:hover{background:#2c343a}#pl img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#2a3137;display:block}#pl b{font-weight:900;font-size:20px;line-height:1.1;letter-spacing:-.02em;margin:10px 13px 0}#pl i{font-style:normal;color:var(--dim);font-size:14px;margin:1px 13px 0}#pl span{font-size:14.5px;line-height:1.3;color:#d3d8dc;margin:5px 13px 0}#pl button[aria-current=true]{outline:3px solid var(--flag);outline-offset:-3px}
 #wat{position:fixed;inset:0;z-index:11;pointer-events:none}
@@ -193,7 +211,7 @@ body.clean #hud{display:none}
 #quit{position:absolute;pointer-events:auto;left:calc(16px + var(--sl));top:calc(14px + var(--st));min-height:44px;padding:4px 16px 0;background:rgba(15,18,20,.85);font-weight:700}
 @container box (max-width:600px){#warn{top:calc(66px + var(--st))}#arrow{top:calc(168px + var(--st))}#rnd{font-size:20px}}
 </style>
-<div id="wat" hidden><div id="wBar"><button id="wNext">Next disaster</button><button id="wCut">New view</button><button id="wHold" aria-pressed="false">Hold view</button><button id="wStay" aria-pressed="false">Stay in this place</button><button id="wPause" aria-pressed="false">Pause</button><button id="wTake">Take over</button><button class="sq" id="wSize" title="Window size (F)" aria-label="Window size"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="wMenu">Menu</button></div><div id="wCap" aria-live="polite"><b id="wN"></b><span id="wP"></span></div></div>
+<div id="wat" hidden><div id="wBar"><button id="wPrev" hidden>Previous</button><button id="wNext">Next disaster</button><button id="wCut">New view</button><button id="wHold" aria-pressed="false">Hold view</button><button id="wStay" aria-pressed="false">Stay here</button><button id="wEnd" aria-pressed="false">Extinctions only</button><button id="wSpd" title="Speed" hidden>1×</button><button id="wPause" aria-pressed="false">Pause</button><button id="wTake">Take over</button><button id="wFilm" title="Export to MP4 (M)">Export MP4</button><button class="sq" id="wSize" title="Window size (F)" aria-label="Window size"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button><button id="wMenu">Menu</button></div><div id="wCap" aria-live="polite"><b id="wN"></b><span id="wP"></span></div></div>
 <div id="sv2" hidden><button id="quit">Quit</button><div id="warn" role="alert" hidden><b></b><span></span></div><div id="rnd" class="num"></div><div id="arrow" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z"/></svg><span></span></div><button id="use" hidden></button><div id="vit"><p id="vp"></p><div aria-label="Health"><i id="vh"></i></div><div class="s" aria-label="Stamina"><i id="vs"></i></div><div class="o" aria-label="Breath" hidden><i id="vo"></i></div></div><div id="stick" hidden><i></i></div><button class="tb" id="bRun" hidden aria-pressed="false">Sprint</button><button class="tb" id="bJump" hidden>Jump</button></div>
 
 <style>
@@ -214,6 +232,6 @@ body.clean #hud{display:none}
 <button id="show" hidden>Show controls</button>
 <div id="toast" role="status"></div>
 <script type="module" src="./js/main.js"></script>
-<script src="../shared/stamp.js" data-updated="2026-12-29 14:37 ET" defer></script>
+<script src="../shared/stamp.js" data-updated="2026-12-29 16:57 ET" defer></script>
 </body>
 </html>

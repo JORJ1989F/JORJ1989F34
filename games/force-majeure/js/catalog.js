@@ -528,6 +528,108 @@ Supervolcano winter|volc p=1 H=1200 w=90 b=24 ash=1 l=10 py=7 blast=54 t=44 + te
 Sky on fire|met d=2.4 n=80 rad=460 gap=.3 + fire n=30 rad=440 k=2.6 sp=3 w=18 t=60 @6 + solar tint=1.4/.7/.45 au=1 out=1 t=44
 Great dying|volc vent=1 lava=2.6 ln=5 ls=1.4 jet=3 p=.9 H=520 ash=.6 t=54 + gas c=yellow haze=1 t=50 kill=3 @5 + temp dry=1.3 haze=2 fire=3 t=50 @10 + bloom c=black t=50
 Total force majeure|quake m=8.8 t=24 f=6 a=3 + wave a=22 @8 + volc p=1 H=900 b=20 lava=1.6 ash=.7 l=8 py=3 t=50 @12 + storm v=62 r=1 s=5 l=2 t=44 @18 + tor r=26 v=86 n=3 gap=170 t=30 @24 + met d=16 ang=55 @42
+`],
+['end', 'Extinction events', `
+Chicxulub asteroid|met d=42 ang=60 v=240 reach=7 fire=3 + wall c=fire v=150 H=640 dmg=170 burn=1 @5 + wave? a=62 w=105 n=2 @8 + storm as=1 d=1 fog=6 v=18 t=46 @15
+Moonfall|orb k=moon r=36 r0=3 el=19 t=46 tide=6 q=.5 g=24 tear=.5 crash=1 + quake m=8.4 t=20 f=5 @22
+The Moon breaks apart|orb k=broken r=17 r0=12 el=23 t=62 + met d=5 n=60 rad=480 gap=.7 ang=52 @6 + met d=16 n=3 rad=240 gap=10 @16 + storm as=.7 d=.5 v=14 t=24 @40
+Two planets collide|orb k=planet r=54 r0=5 el=17 t=48 q=.9 g=36 hot=1 tear=1.4 crash=1 + rift w=24 d=40 lava=1 n=2 @26
+Theia comes back|orb k=rock c=red r=40 r0=4 el=20 t=44 q=.7 g=28 hot=.8 tear=2 crash=1 tint=1.5/.75/.5 + met d=6 n=24 rad=420 gap=1 @16
+Late heavy bombardment|met d=8 n=70 rad=520 gap=.55 + met d=20 n=4 rad=300 gap=9 @6 + fire n=30 rad=520 k=2.4 t=50 @6 + storm as=.8 d=.8 fog=4 v=14 t=40 @14
+Planet-killer asteroid|orb k=rock r=26 r0=.5 el=23 t=26 crash=1 + rift w=20 d=34 lava=1 n=3 t=34 @26 + wall c=ash v=130 H=880 dmg=120 @30
+Impact the size of a county|met d=50 ang=72 v=220 reach=8 fire=2 + sink r=170 d=46 s=9 soft=1 @3 + rift w=16 d=28 n=3 lava=1 open=9 @5
+Comet storm from the Oort cloud|orb k=comet r=1.5 el=23 t=64 + met k=ice burn=1 d=10 n=28 rad=480 gap=1.6 @5
+Comet from another star|orb k=comet c=green r=2.8 r0=.4 el=24 t=20 + met k=ice burn=1 green=1 d=42 v=380 e=5 ang=35 reach=7 @16 + wall c=plasma v=190 H=560 dmg=150 burn=.6 @20
+Rain of molten glass|met d=.9 n=230 rad=500 gap=.09 v=150 + temp dry=1.2 haze=.5 fire=6 t=44 + fire n=40 rad=560 k=2.6 t=44 @8
+Ejecta curtain|solar flash=.8 t=12 + wall c=ash v=110 H=880 dmg=200 @2 + met d=2.4 n=80 rad=460 gap=.2 @12
+Impact on the far side of the world|quake m=9.5 t=24 f=7 a=3 + rift lava=1.2 w=17 d=28 n=2 @7 + geyser h=70 fl=1 n=9 rad=260 t=30 @11
+Iron heart of a dead planet|met k=iron d=30 ang=82 v=360 e=4.8 reach=8 fire=1 + quake m=9 t=20 f=5 @2 + wall c=light v=260 H=420 dmg=140 burn=.4 @3
+Two planet-killers, one night|storm d=.2 v=6 t=30 + met d=34 ang=55 reach=6 fire=2 @2 + met d=40 ang=66 reach=7 fire=2 dx=-240 dz=-60 @7
+Rings fall on the Earth|orb k=ring c=gold r=9 r0=8 el=24 t=54 + met d=3 n=170 rad=520 gap=.2 ang=16 @4
+Moonlet skims the ground|orb k=rock r=9 r0=1 el=9 t=14 + met d=28 ang=9 v=300 e=4 reach=7 @11 + wall c=fire v=230 H=420 dmg=170 burn=1 @14
+Sky-wide firestorm|met d=2 n=140 rad=540 gap=.2 + solar tint=1.7/.7/.35 t=60 + fire n=60 rad=560 k=3 sp=3 w=18 dry=.8 whirl=2 t=60 @4
+Asteroid family arrives|orb k=rock r=5 r0=.6 el=24 t=26 + met d=14 n=9 rad=430 gap=2.4 ang=55 @6 + met d=30 ang=62 reach=6 fire=2 @28
+Impact winter without end|met d=36 ang=60 fire=2 reach=6 + storm as=1 d=1 fog=5 v=12 t=70 @6 + solar night=.7 t=70 @8 + temp fr=1 sn=.7 cov=1 t=56 @22
+Hypernova|orb k=star c=blue r=2.2 r0=.1 el=24 t=54 + solar flash=1 burn=60 au=2.4 out=1.4 sp=9 tint=.75/.88/1.5 t=54 + temp dry=.9 fire=5 t=46 @5
+Gamma-ray burst at close range|solar flash=1 burn=90 au=1.6 out=1.5 sp=12 kill=2 tint=1.4/1.05/.6 t=48 + wall c=light v=300 H=700 dmg=70 burn=1 from=1200 @.4
+Magnetar flare|orb k=star c=violet r=.8 r0=.1 el=24 t=44 + solar flash=1 au=3 out=1.5 sp=18 tint=1.05/.7/1.5 t=44 + ltn n=9 r=460 rain=0 d=.1 t=30 @4
+Kilonova next door|orb k=star c=gold r=3 r0=.2 el=23 t=56 + solar flash=1 burn=20 au=1.4 out=1.2 tint=1.3/1.1/.65 t=56 + met k=iron d=1.5 n=110 rad=500 gap=.3 @12
+White dwarf detonates|orb k=star c=ice r=4 r0=.2 el=23 t=50 + solar flash=1 burn=40 out=1.3 au=1.2 tint=1/1.05/1.3 t=50 + wall c=plasma v=210 H=760 dmg=170 burn=.8 @12
+Black hole passes the Earth|orb k=hole r=11 r0=2 el=22 t=58 pass=1 g=58 q=.6 tide=7 + quake m=8.3 t=20 f=4 @24
+Black hole eats the Sun|orb k=hole c=red r=8 r0=1.5 el=24 t=70 + solar night=1 au=.8 t=56 @14 + temp fr=1.1 sn=.5 cov=.2 t=42 @28
+Black hole swallows the Earth|orb k=hole r=30 r0=2 el=23 t=50 g=120 q=1 tide=9 tear=.3 + rift w=26 d=46 lava=1 n=3 @20 + solar night=.9 t=22 @28
+A black hole the size of an atom|met d=2 v=560 ang=84 e=9 reach=9 + rift w=13 d=52 n=4 lava=1 open=7 @1 + quake m=9.2 t=22 f=6 @1
+Rogue planet flies by|orb k=planet c=ice r=27 el=21 pass=1 tide=8 q=.55 g=12 t=56 + temp fr=.6 sn=.3 cov=.2 t=44 @8 + quake m=8.2 t=18 f=4 @22
+Gas giant drifts in|orb k=gas r=38 r0=8 el=16 t=62 tide=8 q=.5 g=16 + storm v=44 d=.2 gust=1 t=34 @24
+Ringed giant passes too close|orb k=ring r=13 r0=3 el=23 pass=1 t=58 tide=7 q=.45 g=10 + met k=ice burn=1 d=4 n=50 rad=500 gap=.7 ang=24 @12
+Red dwarf comes calling|orb k=star c=red r=11 r0=2 el=24 pass=1 t=58 tint=1.75/.5/.28 + temp dry=1.5 fire=8 haze=.6 t=52 @4 + solar au=2 out=1.3 sp=8 t=44 @8
+Neutron star flyby|orb k=star c=blue r=1 r0=.3 el=23 pass=1 t=46 g=78 q=.95 tide=9 + rift w=16 d=30 n=2 lava=1 @16 + solar au=3 out=1.5 sp=14 tint=.8/.9/1.4 t=40
+Quasar wakes at the galaxy's heart|orb k=hole c=blue r=4 r0=.6 el=24 t=60 + solar flash=.8 burn=24 au=2.6 out=1.2 kill=1 tint=.8/.95/1.45 t=60
+Dark cloud swallows the Sun|solar night=1 t=72 + temp fr=1 sn=.4 cov=.2 t=58 @14
+Cosmic-ray storm|solar au=3.4 sp=22 out=1.3 kill=1 tint=.95/.72/1.4 t=52 + ltn n=13 r=470 rain=0 d=.15 t=44 @3
+Vacuum decay|solar night=.5 t=26 + wall c=void v=120 H=900 dmg=1200 push=6 @3
+Supernova shock wave|solar flash=1 au=2 out=1.4 tint=.8/.9/1.4 t=40 + wall c=plasma v=170 H=880 dmg=260 burn=1 @5
+A second Sun arrives|orb k=star c=gold r=8 r0=1 el=23 t=62 + temp dry=1.6 fire=9 boil=1 low=5 t=58 @4
+Interstellar dust falls|storm as=.9 d=.9 fog=8 v=8 t=64 + solar night=.45 au=.8 t=64 + met d=.8 n=70 rad=480 gap=.7 @4
+Wandering moon grazes the air|orb k=moon c=gold r=32 r0=3 el=15 pass=1 t=44 g=20 q=.5 tide=6 hot=.5 + wall c=fire v=170 H=700 dmg=130 burn=.8 @18
+Red giant Sun|orb k=star c=red r=30 r0=3 el=24 t=66 tint=1.8/.55/.26 + temp dry=1.9 boil=1.6 low=8 fire=13 haze=.4 t=64 + fire n=30 rad=560 k=3 sp=2 t=50 @14
+The Sun goes out|solar night=1 au=.15 t=76 + temp fr=1.2 sn=.8 cov=.2 t=62 @13
+Solar micronova|solar flash=1 burn=30 out=1.5 sp=12 au=3 tint=1.5/1.15/.7 t=44 + wall c=plasma v=200 H=720 dmg=180 burn=1 @4
+Sterilizing superflare|solar flash=1 burn=90 out=1.5 sp=14 au=3.4 kill=2 tint=1.3/1.2/.9 t=50 + temp dry=1.4 fire=10 t=44 @2
+The Sun sheds its shell|solar tint=.55/1.35/1.2 au=4.5 out=1.2 flash=.4 vac=.35 t=64 + storm v=50 d=.05 gust=1 t=44 @6
+The air is stripped away|solar vac=1 au=.6 kill=2 t=70 + storm v=66 d=0 gust=1 t=16 + temp fr=1.1 t=48 @18
+Earth's magnetic field collapses|solar au=4.4 out=1.5 sp=18 flash=.2 kill=1.4 tint=1.1/.7/1.3 t=60 + ltn n=5 r=460 rain=0 d=.1 t=40 @8
+Runaway sunlight|temp dry=2 fire=15 haze=.3 boil=.6 low=3 t=60 + solar flash=.5 tint=1.5/1.38/1.15 kill=2 t=60
+Solar prominence sweeps the Earth|solar flash=.6 au=2 out=1.3 tint=1.7/.75/.4 t=46 + wall c=fire v=90 H=900 dmg=190 burn=1 @4 + wall c=fire v=130 H=760 dmg=120 burn=1 ang=1.1 @28
+Siberian Traps|volc vent=1 lava=3 ln=6 ls=1.5 jet=4 p=1 H=700 ash=.6 t=62 + rift w=15 d=13 lava=1.3 n=3 t=58 @4 + gas c=yellow haze=.7 kill=3 t=46 @10
+Deccan Traps|volc vent=1 lava=2.6 ln=5 ls=1.4 jet=3 p=.9 H=560 ash=.5 t=60 + volc vent=1 lava=2 ln=4 jet=3 p=.8 H=420 ash=.4 dx=-240 dz=90 t=52 @5 + fire n=20 rad=360 k=2.2 t=50 @10
+Yellowstone-class eruption|sink r=130 d=-18 s=5 soft=1 up=1 + quake m=7.8 t=16 f=4 + volc vent=1 p=1 H=1200 w=90 b=26 bs=1.6 blast=60 py=9 ash=1 l=10 t=52 @7 + sink r=150 d=56 s=9 @24
+Toba-class eruption|volc? p=1 H=1200 w=90 b=20 ash=1 l=14 py=10 blast=54 t=56 + volc vent=1 p=1 H=1100 w=60 b=18 blast=46 ash=1 l=8 py=6 t=50 @8 + temp fr=.9 sn=.4 cov=1 t=40 @36
+Verneshot|quake m=7.2 t=9 f=3 + geyser h=170 blast=54 r=44 fl=1 t=20 @6 + met d=9 n=16 rad=420 gap=.8 ang=74 @14
+Every supervolcano at once|volc vent=1 p=1 H=1100 w=70 b=22 blast=48 ash=1 l=8 py=6 dx=-260 dz=-120 t=54 + volc vent=1 p=1 H=1200 w=80 b=22 blast=52 ash=1 l=8 py=6 dx=170 dz=60 t=50 @7 + rift w=16 d=22 n=3 lava=1.4 @14
+Crust rupture|quake m=9.4 t=26 f=5 a=2 + rift w=30 d=54 lava=1.2 n=3 @3
+The continent splits in two|quake m=8.8 t=30 f=2 + rift w=74 d=58 len=1700 open=24 lava=.8 t=60 @2
+Mantle plume breaks through|sink r=180 d=-30 s=9 soft=1 up=1 + quake m=7 t=14 + volc vent=1 cone=44 lava=3.2 ln=7 jet=5 b=14 p=1 H=640 ash=.4 t=56 @10
+Magma ocean|rift w=26 d=20 n=5 lava=1.6 open=18 t=66 + volc vent=1 lava=4 ln=8 ls=1.8 jet=4 p=.4 H=260 t=60 @3 + temp dry=1.7 fire=9 t=56 @8 + solar tint=1.75/.55/.28 t=62 @4
+Kimberlite barrage|geyser h=130 n=10 blast=20 rad=280 r=16 t=30 + met d=3 n=60 rad=440 gap=.35 ang=76 @4 + geyser h=150 n=6 blast=26 rad=330 r=18 t=24 @12
+Endless ash|storm as=1 d=1 fog=8 v=8 t=80 + solar night=.6 t=80 + ltn n=3 r=460 rain=0 d=1 t=60 @6
+Sulfur sky|gas c=yellow haze=.45 kill=4 t=60 + storm r=1 acid=3 v=14 d=.7 fog=3 t=50 @8 + gas c=yellow haze=.4 kill=4 dx=-280 dz=60 t=50 @4
+Eruptions from pole to pole|volc? p=1 H=900 b=16 lava=1.6 ash=.8 l=6 t=56 + volc vent=1 p=1 H=760 b=14 lava=1.4 ash=.8 l=5 dx=-220 dz=140 t=52 @5 + volc vent=1 p=1 H=700 b=14 lava=1.4 ash=.8 l=5 dx=230 dz=-90 t=48 @10
+The plates turn over|quake m=9.9 t=44 f=8 a=4 + sink r=70 d=-20 n=5 rad=300 gap=3 up=1 soft=1 @4 + sink r=64 d=26 n=6 rad=320 gap=2.6 soft=1 @8 + rift w=18 d=30 n=2 lava=1 @16
+Runaway greenhouse|temp dry=1.9 haze=.8 boil=1.2 low=6 fire=8 t=70 + solar tint=1.6/1.1/.55 out=.8 t=70
+The oceans boil|temp boil=3 low=14 dry=1.3 haze=.4 t=66 + wall c=steam v=60 H=700 dmg=70 @10 + storm r=1 fl=1 v=20 d=.7 fog=5 t=36 @26
+Snowball Earth|solar dim=.35 t=80 + storm sn=1 v=24 cold=1.2 fog=4 t=70 + temp fr=1.3 sn=.8 cov=1 t=78 @2 + berg? s=20 n=6 t=50 @16
+Flash-frozen world|wall c=ice v=100 H=560 dmg=70 push=10 fog=2.6 + temp fr=1.4 sn=.4 cov=.2 t=56 @10
+Clathrate gun|geyser h=64 fl=1 n=14 rad=380 t=44 + gas c=white fl=3 kill=1 t=44 @4 + fire n=26 rad=420 k=2.4 t=50 @8 + bloom? c=milk t=50
+Canfield ocean|bloom? c=purple t=64 + gas c=green kill=5 t=54 @3 + gas c=green kill=5 dx=-220 dz=120 t=54 @7 + solar tint=.85/1.2/.7 kill=1 t=60 @4
+The sea turns to blood|bloom? c=blood t=66 + storm r=.9 du=.5 du2=1 d=.7 fog=4 v=12 acid=1 t=50 @6 + swarm k=fly n=30 h=.5 v=9 eat=.4 t=46 @10
+Million-year rain|storm r=1 fl=2.2 v=16 l=1.2 t=90 + flood src=hill q=3 t=60 @20 + slide? k=mud v=6 r=26 n=3 @34
+The flood that covers everything|storm r=1 v=22 fl=1.2 d=1 l=1 t=80 + storm? s=17 v=20 r=1 ramp=12 t=72 @4 + flood src=hill q=7 r=80 burst=30 t=50 @8
+All the ice melts at once|storm? s=20 v=6 d=0 ramp=18 t=76 + flood src=hill q=5 burst=20 t=60 wet=.1 @2 + temp dry=.8 t=60
+Worldwide dust storm|storm v=46 du=1 du2=1 d=.4 fog=8 dry=.8 t=72 + solar dim=.4 t=70 @8 + tor r=9 v=44 h=300 c=dust n=5 gap=200 sky=0 t=40 @18
+Hypercane swarm|storm v=104 r=1 s=13 eye=1 rot=.6 t=40 fl=.7 l=3 d=1 + storm v=112 r=1 s=15 eye=1 rot=-.6 t=42 fl=.7 l=3 d=1 @34
+Hundred-year hurricane season|storm v=84 r=1 d=1 fl=.6 l=2 rot=.8 t=80 + tor r=16 v=76 n=5 gap=230 rain=1 t=40 @12
+The ozone layer is gone|solar tint=1.12/.95/1.4 kill=3 au=.6 t=66 + temp dry=1.4 crack=2 fire=3 t=64
+Acid rain without end|storm r=1 acid=4 d=.9 fog=4 v=12 fl=.5 t=76 + solar tint=.95/1.15/.6 t=74
+End of the Permian|volc vent=1 lava=2.4 ln=5 jet=3 p=.9 H=560 ash=.6 t=70 + gas c=yellow haze=.9 kill=4 t=60 @6 + temp dry=1.5 haze=.5 fire=5 t=58 @12 + bloom? c=purple t=62 @4
+End of the Triassic|rift w=40 d=36 lava=1.4 len=1600 open=20 t=66 + volc vent=1 lava=2 ln=4 jet=4 p=.8 H=480 ash=.5 dx=-160 dz=-90 t=56 @8 + storm r=1 acid=2 v=14 d=.7 t=40 @24
+Late Devonian suffocation|bloom? c=black t=68 + bloom? c=green t=30 + gas c=brown kill=4 t=56 @6 + storm r=.8 v=10 d=.7 fog=5 t=56 @8
+End of the Ordovician|temp fr=1.2 sn=.7 cov=.8 low=9 t=76 + berg? s=16 n=7 t=50 @14 + slide? k=snow v=12 r=50 feed=.7 @20
+The great oxidation|solar tint=1.5/.82/.42 t=30 + bloom? c=green t=36 + temp fr=1.2 sn=.8 cov=1 v=16 t=52 @24
+The deep ocean turns over|gas c=white kill=6 t=60 + gas c=white kill=6 dx=-260 dz=140 t=60 @2 + geyser h=80 cold=1 n=8 rad=330 r=16 t=30 + bloom? c=milk t=60
+The sea drains away|temp low=24 dry=.8 crack=5 t=70 + quake m=8.6 t=24 f=5 @2 + rift w=34 d=50 @6
+Supercells circle the Earth|storm v=40 r=1 l=8 ha=9 gr=1 fl=.6 t=70 + tor r=40 v=90 h=380 n=4 gap=200 rain=1 t=44 @8 + hail d=12 n=90 t=30 @20
+The wind that never stops|storm v=122 d=.4 gust=1 dry=.3 ramp=9 t=72
+Earth stops turning|wall c=dust v=260 H=640 dmg=280 push=60 from=1100 + quake m=9.4 t=26 f=5 + wave? a=60 w=120 n=1 @9 + storm v=96 du=.6 d=.3 ramp=2 t=34 @6
+Hothouse heat death|temp dry=2 haze=1 out=1.2 pop=1 fire=6 crack=4 t=74 + solar tint=1.45/1.12/.7 t=72
+Locusts without end|swarm k=locust n=95 eat=4 v=20 t=66 + swarm k=locust n=60 eat=4 h=1.8 dx=-240 dz=-120 t=60 @4 + temp dry=.8 t=60
+Fungus inherits the Earth|gas c=brown haze=.6 kill=6 t=66 + swarm k=moth n=60 v=5 h=1.4 s=.8 eat=3 t=60 @4 + gas c=brown haze=.6 kill=6 dx=-240 dz=80 t=60 @6
+Every forest dies in a week|swarm k=beetle n=70 h=.4 v=11 eat=6 t=50 + temp dry=1.5 t=64 @4 + fire n=50 rad=560 k=3 sp=3 w=20 dry=1 whirl=1 t=50 @24
+Five extinctions in a row|temp fr=1.2 sn=.8 t=18 + gas c=brown kill=4 haze=.6 t=18 @14 + volc vent=1 lava=2.6 ln=5 jet=4 p=1 H=640 ash=.6 t=22 @28 + rift w=26 d=36 lava=1 n=2 open=6 t=22 @42 + met d=40 ang=60 reach=7 fire=3 @58
+The sky falls|met d=5 n=120 rad=540 gap=.35 + met k=ice burn=1 d=14 n=8 rad=420 gap=4 @4 + ltn n=8 r=460 t=40 + storm d=1 as=.8 v=30 fog=3 t=46 @6 + met d=34 ang=70 reach=6 fire=2 @40
+Last day on Earth|orb k=star c=red r=16 r0=3 el=24 t=70 tint=1.7/.6/.3 + quake m=9 t=26 f=6 a=2 @4 + volc vent=1 lava=2.4 ln=5 jet=4 b=16 p=1 H=760 ash=.5 l=5 t=50 @12 + wall c=fire v=110 H=820 dmg=200 burn=1 @40
+Twilight of the world|solar night=.55 tint=1.4/.7/.9 au=2 t=78 + orb k=broken r=20 r0=15 el=22 t=78 + storm as=.5 sn=.6 v=14 d=.3 fog=2 cold=.8 t=66 @8
+The end of everything|orb k=planet c=red r=50 r0=6 el=18 t=66 q=.8 g=40 hot=1 tear=1.5 crash=1 + quake m=9.9 t=40 f=8 a=3 @6 + volc vent=1 lava=3 ln=6 jet=5 b=20 p=1 H=900 ash=.6 l=8 t=50 @12 + rift w=34 d=52 n=3 lava=1.5 @26 + wall c=fire v=120 H=880 dmg=260 burn=1 @44
 `]];
 
 const num = v => v.includes('/') ? v.split('/').map(Number) : isNaN(+v) ? v : +v;
@@ -535,7 +637,8 @@ export const CATS = RAW.map(([id, name]) => ({ id, name }));
 export const DISASTERS = [];
 for (const [cat, , txt] of RAW) for (const line of txt.trim().split('\n')) {
   const [name, rec] = line.split('|');
-  const steps = rec.split(' + ').map(s => { const w = s.trim().split(/\s+/), o = { k: w[0], p: {}, at: 0 }; for (const q of w.slice(1)) if (q[0] === '@') o.at = +q.slice(1); else { const i = q.indexOf('='); o.p[q.slice(0, i)] = num(q.slice(i + 1)); } return o; });
+  const steps = rec.split(' + ').map(s => { const w = s.trim().split(/\s+/), o = { k: w[0], p: {}, at: 0 }; if (o.k.endsWith('?')) { o.k = o.k.slice(0, -1); o.opt = true; } // ? means: only where the place allows it
+    for (const q of w.slice(1)) if (q[0] === '@') o.at = +q.slice(1); else { const i = q.indexOf('='); o.p[q.slice(0, i)] = num(q.slice(i + 1)); } return o; });
   DISASTERS.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), n: DISASTERS.length + 1, name, cat, steps });
 }
 
@@ -545,6 +648,9 @@ export const LEVELS = [['Weakened', .55], ['Standard', 1], ['Severe', 1.35], ['E
 export function facts(d, m = 1) {
   const out = []; for (const { k, p } of d.steps) {
     if (k === 'tor') out.push(`${p.n > 1 ? p.n + ' funnels, ' : ''}${mph(p.v * (.6 + .4 * m))} mph winds, ${ft((p.r || 14) * 2 * (.75 + .25 * m))} ft wide`);
+    else if (k === 'orb') out.push(`${{ moon: 'The Moon', broken: 'A shattered Moon', rock: 'A dead world', planet: 'A planet', gas: 'A gas giant', ring: 'A ringed giant', star: 'A star', hole: 'A black hole', comet: 'A comet' }[p.k]} ${p.crash ? 'grows in the sky until it lands' : p.pass ? 'fills the sky, then passes' : 'hangs in the sky'}${p.g > 15 ? ', pulling things off the ground' : ''}`);
+    else if (k === 'wall') out.push(`A ${ft(p.H || 520).toLocaleString('en-US')} ft wall of ${{ fire: 'fire', ash: 'ash', steam: 'steam', ice: 'freezing air', plasma: 'plasma', void: 'nothing at all', light: 'light', dust: 'dust', gas: 'poison gas' }[p.c || 'fire']} crosses everything`);
+    else if (k === 'rift') out.push(`${p.n > 1 ? p.n + ' chasms split' : 'A chasm splits'} the ground${p.lava ? ', filled with lava' : ''}`);
     else if (k === 'quake') out.push(`Magnitude ${Math.min(9.9, p.m + (m - 1) * .9).toFixed(1)}${p.f ? ', ground cracks' : ''}${p.a ? `, ${p.a} aftershock${p.a > 1 ? 's' : ''}` : ''}`);
     else if (k === 'wave') out.push(`${ft(p.a * .8 * (.65 + .35 * m))} ft wave${p.n === 1 ? '' : 's'}`);
     else if (k === 'volc') out.push([p.p > .5 && `ash to ${ft(p.H || 520).toLocaleString('en-US')} ft`, p.lava && 'lava', p.b && 'lava bombs', p.py && 'hot ash flows', p.blast && 'opening blast', p.vent && 'new vent where you click'].filter(Boolean).join(', ') || 'steam and gas');
@@ -554,9 +660,9 @@ export function facts(d, m = 1) {
     else if (k === 'flood') out.push({ river: 'River overflows', lake: 'Lake bursts', rain: 'Rain floods every street', hill: 'Torrent from the hills', point: 'Water breaks out where you click' }[p.src || 'point']);
     else if (k === 'hail') out.push(`${(p.d * m / 2.54).toFixed(1)} in hailstones`); else if (k === 'ltn') out.push(p.ball ? `${p.ball} glowing ball${p.ball > 1 ? 's' : ''}` : p.n < 1 ? 'One big strike' : 'Repeated strikes');
     else if (k === 'sink') out.push(`${p.n > 1 ? p.n + ' areas, ' : ''}ground ${p.d < 0 ? 'rises' : 'drops'} ${ft(Math.abs(p.d) * (.7 + .3 * m))} ft`); else if (k === 'slide') out.push(`${{ rock: 'Rock', mud: 'Mud', snow: 'Snow' }[p.k || 'mud']} pours downhill`); else if (k === 'rock') out.push(p.ice ? 'Falling ice blocks' : p.n === 1 ? 'One huge boulder' : 'Rolling boulders');
-    else if (k === 'geyser') out.push(`${p.fl ? 'Flame' : p.mud ? 'Mud' : p.oil ? 'Tar' : 'Water'} jets ${ft((p.h || 40) * (.6 + .4 * m))} ft high`); else if (k === 'gas') out.push('Heavy cloud hugs the ground'); else if (k === 'temp') out.push(p.fr ? 'Deep freeze' : 'Extreme heat'); else if (k === 'solar') out.push([p.flash && 'blinding flash', p.au && 'aurora', p.out && 'power failure', p.dim && 'darkened Sun'].filter(Boolean).join(', ')); else if (k === 'swarm') out.push(p.eat === 0 ? 'Dense flying swarm' : 'Swarm strips the plants'); else if (k === 'bloom') out.push('The sea changes color'); else if (k === 'berg') out.push(p.n > 1 ? `${p.n} drifting ice masses` : 'One giant iceberg');
+    else if (k === 'geyser') out.push(`${p.fl ? 'Flame' : p.mud ? 'Mud' : p.oil ? 'Tar' : 'Water'} jets ${ft((p.h || 40) * (.6 + .4 * m))} ft high`); else if (k === 'gas') out.push('Heavy cloud hugs the ground'); else if (k === 'temp') out.push(p.fr ? 'Deep freeze' : p.boil ? 'The sea boils' : p.low > 12 ? 'The sea drains away' : 'Extreme heat'); else if (k === 'solar') out.push([p.flash && 'blinding flash', p.au && 'aurora', p.out && 'power failure', p.dim && 'darkened Sun', p.night && 'no sunlight', p.vac && 'the air thins to nothing', p.kill && 'deadly radiation'].filter(Boolean).join(', ')); else if (k === 'swarm') out.push(p.eat === 0 ? 'Dense flying swarm' : 'Swarm strips the plants'); else if (k === 'bloom') out.push('The sea changes color'); else if (k === 'berg') out.push(p.n > 1 ? `${p.n} drifting ice masses` : 'One giant iceberg');
   }
-  return [...new Set(out.map(s => s[0].toUpperCase() + s.slice(1)))];
+  return [...new Set(out.filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)))];
 }
 // Whether it needs a spot on the map, or covers the whole island
-export const aimed = d => d.steps.some(s => ['tor', 'quake', 'burst', 'fire', 'met', 'hail', 'ltn', 'sink', 'slide', 'rock', 'geyser', 'gas', 'swarm', 'berg'].includes(s.k) || s.p.vent || s.p.src === 'point');
+export const aimed = d => d.steps.some(s => ['tor', 'quake', 'burst', 'fire', 'met', 'hail', 'ltn', 'sink', 'slide', 'rock', 'geyser', 'gas', 'swarm', 'berg', 'rift'].includes(s.k) || s.p.vent || s.p.src === 'point');

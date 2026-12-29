@@ -127,12 +127,11 @@ export const setPeak = (x, z) => { if (!MAP.volc) VOLC = { x, z, r: 300, rim: 0 
 setMap('island');
 
 // Could it happen here at all? A tsunami needs a sea, a surge needs a coast, an eruption needs a volcano.
-export function possible(d, m = MAP) {
-  return d.steps.every(({ k, p }) => {
-    if (k === 'wave' || k === 'berg' || k === 'bloom') return !!m.sea; if (k === 'storm' && p.s) return !!m.sea; if (k === 'volc') return !!m.volcano || !!p.vent && m.id !== 'coast' && m.id !== 'plains';
-    if (k === 'slide') return !!m.peak || !p.peak && m.id !== 'plains' && (m.id !== 'coast' || /coastal|submarine/i.test(d.name)); if (k === 'rock') return !!m.peak; if (k === 'flood' && p.src === 'river') return !!m.river; if (k === 'flood' && p.src === 'lake') return !!m.lake; return true;
-  });
+export function stepOk({ k, p }, d, m = MAP) {
+  if (k === 'wave' || k === 'berg' || k === 'bloom') return !!m.sea; if (k === 'storm' && p.s) return !!m.sea; if (k === 'volc') return !!m.volcano || !!p.vent && (d.cat === 'end' || m.id !== 'coast' && m.id !== 'plains');
+  if (k === 'slide') return !!m.peak || !p.peak && m.id !== 'plains' && (m.id !== 'coast' || /coastal|submarine/i.test(d.name)); if (k === 'rock') return !!m.peak; if (k === 'flood' && p.src === 'river') return !!m.river; if (k === 'flood' && p.src === 'lake') return !!m.lake; return true;
 }
+export const possible = (d, m = MAP) => d.steps.every(s => s.opt || stepOk(s, d, m));
 // Is this one of the places where it really happens?
-export const natural = (d, m = MAP) => !!m.nat[d.cat]?.test(d.name) && (m.volcano || !/island/i.test(d.name)) && possible(d, m);
+export const natural = (d, m = MAP) => (d.cat === 'end' || !!m.nat[d.cat]?.test(d.name)) && (m.volcano || !/island/i.test(d.name)) && possible(d, m);
 export const homes = d => { const n = MAPS.filter(m => natural(d, m)); return n.length ? n : MAPS.filter(m => possible(d, m)); };
