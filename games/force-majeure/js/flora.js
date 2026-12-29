@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DOM, HALF, HN, HC, GX, GZ, BL, NBX, NBZ, RNG, TAU, clamp, noise2, rnd } from './util.js';
 import { MAP } from './maps.js';
 import { join, mat4 } from './bodies.js';
+import { pack, share, shades, seen } from './cull.js';
 import { townMask, HEIGHT_GLSL } from './terrain.js';
 
 const WIND = /* glsl */`
@@ -72,17 +73,19 @@ export class Flora {
       return [m, d];
     };
     const [mat, dep] = mk();
-    this.im = [near, far].map((set, l) => set.map((g, k) => {
-      const cap = l ? this.n : Math.min(this.n, this.q.nearTrees), a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', a); g.deleteAttribute('color');
-      const m = new THREE.InstancedMesh(g, mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = dep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.userData = { a, cap }; this.group.add(m); return m;
-    }));
+    // Three versions of every tree in one geometry. Shadows use the next lighter one: their edges are soft anyway.
+    const light = [broad(5, 5.2), pine(4, 2), palm(6, 1)], base = [0, 1, 2].map(k => pack([near[k], far[k], light[k]]));
+    this.im = [0, 1, 2].map(l => base.map(b => {
+      const at = b.userData.at, cap = l ? this.n : Math.min(this.n, this.q.nearTrees), g = share(b, at[l], at[Math.min(2, l + 1)]), a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', a); g.deleteAttribute('color');
+      const m = shades(new THREE.InstancedMesh(g, mat, cap)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = dep; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.renderOrder = 1 + l * .1; m.userData = { a, cap }; this.group.add(m); return m;
+    })); this.kd = Uint8Array.from(this.t, t => t.k); this.cd = new Float32Array(6);
   }
 
   // Grass blades follow the camera and fade out with distance.
   buildGrass(tex) {
-    const n = MAP.leaf === 0 ? 0 : this.q.grass; if (!n) return; const gt = (MAP.id === 'desert' ? [2.9, 2.0, 1.5] : MAP.id === 'plains' ? [1.7, 1.35, 1.0] : [1, 1, 1]).map(v => v.toFixed(2)).join(','), sl = MAP.ground?.snowLine ? MAP.ground.snowLine - 20 : 165; const g = new THREE.InstancedBufferGeometry(), P = join([0, 1.05, 2.1].map(a => { const c = new THREE.PlaneGeometry(1.1, .8).translate(0, .38, 0), uv = c.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, .5 + uv.getX(i) * .5, uv.getY(i) * .5); return { g: c, m: mat4(0, 0, 0, 1, 1, 1, 0, a, 0) }; }));
-    g.setAttribute('position', P.attributes.position); g.setAttribute('uv', P.attributes.uv); const r = new Float32Array(n * 4); for (let i = 0; i < r.length; i++) r[i] = Math.random(); g.setAttribute('aR', new THREE.InstancedBufferAttribute(r, 4)); g.instanceCount = n;
-    const U = this.ctx.U; this.grass = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    const n = MAP.leaf === 0 ? 0 : this.q.grass; if (!n) return; const gt = (MAP.id === 'desert' ? [2.9, 2.0, 1.5] : MAP.id === 'plains' ? [1.7, 1.35, 1.0] : [1, 1, 1]).map(v => v.toFixed(2)).join(','), sl = MAP.ground?.snowLine ? MAP.ground.snowLine - 20 : 165; const P = join([0, 1.05, 2.1].map(a => { const c = new THREE.PlaneGeometry(1.1, .8).translate(0, .38, 0), uv = c.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, .5 + uv.getX(i) * .5, uv.getY(i) * .5); return { g: c, m: mat4(0, 0, 0, 1, 1, 1, 0, a, 0) }; }));
+    
+    const U = this.ctx.U, gm = new THREE.ShaderMaterial({
       side: THREE.DoubleSide, uniforms: { tHeight: { value: this.T.tHeight }, tState: { value: this.T.tState }, tRegion: { value: this.T.tRegion }, tRoad: { value: this.T.tRoad }, tFol: { value: tex.foliage }, tGrass: { value: tex.grass }, tWater: { value: this.ctx.water.tex }, uWind: U.uWind, uTor: U.uTor, uTime: U.uTime, uSunCol: U.uSunCol, uSunDir: U.uSunDir, uAmb: U.uAmb, uFogCol: U.uFogCol, uFogD: U.uFogD, uSnow: U.uSnow, uDry: U.uDry },
       vertexShader: `attribute vec4 aR;varying vec2 u;varying float h,f,b;varying vec3 w;uniform sampler2D tState,tRegion,tRoad;uniform float uSnow;${WIND}${HEIGHT_GLSL}
 void main(){float B=110.;vec2 c=cameraPosition.xz;vec2 p=aR.xy*B;p=c+mod(p-c+B*.5,B)-B*.5;vec2 t=p/${DOM}.+.5;float y=terrainH(p);vec4 rg=texture2D(tRegion,t),st=texture2D(tState,t);float rd=abs(texture2D(tRoad,t).r);
@@ -90,7 +93,9 @@ void main(){float B=110.;vec2 c=cameraPosition.xz;vec2 p=aR.xy*B;p=c+mod(p-c+B*.
  float d=distance(cameraPosition,vec3(p.x,y,p.y));ok*=1.-smoothstep(34.,55.,d+aR.z*8.);b=st.r;float s=ok*(.55+aR.z*.75)*mix(1.,.35,smoothstep(.1,.4,b));float a=aR.w*6.28;vec3 o=position*s;o.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*o.xz;vec3 wi=windF(vec3(p.x,y,p.y));float k=position.y*position.y*s;o.xz+=wi.xz/(length(wi)+18.)*k*1.3+sin(uTime*3.+p.x*.6+p.y*.4)*.05*k;
  w=vec3(p.x,y,p.y)+o;u=uv;h=position.y;f=aR.w;gl_Position=s<.05?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.);}`,
       fragmentShader: `varying vec2 u;varying float h,f,b;varying vec3 w;uniform sampler2D tFol,tGrass;uniform vec3 uSunCol,uSunDir,uAmb,uFogCol;uniform float uFogD,uDry;void main(){vec4 t=texture2D(tFol,u);if(t.a<.45)discard;vec3 c=t.rgb/t.a*vec3(${gt});float m=texture2D(tGrass,w.xz*.013).b;c=mix(c*vec3(.50,.50,.34),vec3(.19,.165,.08)*(.5+c.g*1.6),clamp(smoothstep(.35,.75,m)*.45+uDry,0.,1.));c=mix(c,vec3(.015),smoothstep(.1,.4,b));c*=mix(.42,1.15,h);vec3 V=normalize(cameraPosition-w);float bl=pow(max(dot(-V,uSunDir),0.),4.);c*=uSunCol*(.42*max(uSunDir.y,.15)+.22+bl*.7)+uAmb*1.2;float d=distance(cameraPosition,w);gl_FragColor=vec4(c,1.);}`
-    })); this.grass.frustumCulled = false; this.group.add(this.grass);
+    });
+    // The lawn is a 110 metre square that repeats around the camera, cut into 25 patches so the ones behind you are skipped
+    const K = 5, per = Math.ceil(n / 25); this.grass = new THREE.Group(); for (let c = 0; c < 25; c++) { const g = new THREE.InstancedBufferGeometry(), r = new Float32Array(per * 4); g.setAttribute('position', P.attributes.position); g.setAttribute('uv', P.attributes.uv); for (let i = 0; i < per; i++) r.set([(c % K + Math.random()) / K, ((c / K | 0) + Math.random()) / K, Math.random(), Math.random()], i * 4); g.setAttribute('aR', new THREE.InstancedBufferAttribute(r, 4)); g.instanceCount = per; const m = new THREE.Mesh(g, gm); m.frustumCulled = false; m.renderOrder = 1.5; m.userData.c = [(c % K + .5) / K * 110, ((c / K | 0) + .5) / K * 110]; this.grass.add(m); } this.group.add(this.grass);
   }
 
   write(t) {
@@ -119,19 +124,24 @@ void main(){float B=110.;vec2 c=cameraPosition.xz;vec2 p=aR.xy*B;p=c+mod(p-c+B*.
       if (this.T.version !== this.ver) { if (this.T.st(t.x, t.z, 1) > .25 && t.burn < .3) this.burnTree(t); }
     }
     if (this.ver !== this.T.version && frame % 20 === 0) { this.ver = this.T.version; for (const t of this.t) if (!t.body && t.st !== 9) { const y = this.T.height(t.x, t.z); if (y < this.T.height0(t.x, t.z) - 5 && !t.st) { this.uproot(t, rnd(-3, 3), 3, rnd(-3, 3)); continue; } this.write(t); } this.dirty = true; }
-    if (this.dirty || frame % 12 === 0) { this.dirty = false; this.lod(cam); } if (this.grass) this.grass.visible = cam.position.y - this.T.height(clamp(cam.position.x, -HALF, HALF), clamp(cam.position.z, -HALF, HALF)) < 45;
   }
   gone(t) { if (!t.cnt) { t.cnt = true; this.lost++; } }
   burnTree(t) { t.burn = Math.max(t.burn, .05); if (!t.lit) { t.lit = true; this.burning.push(t); this.gone(t); } }
-  tickBurn(dt) { for (const t of this.burning) { t.burn = Math.min(1, t.burn + dt * .11); this.write(t); } if (this.burning.length) { this.dirty = true; this.burning = this.burning.filter(t => t.burn < 1); } }
+  tickBurn(dt) { for (const t of this.burning) { t.burn = Math.min(1, t.burn + dt * .11); this.inf[t.id * 4] = t.burn; } if (this.burning.length) { this.dirty = true; this.burning = this.burning.filter(t => t.burn < 1); } }
   stripNear(x, z, r, k) { this.near(x, z, r, t => { if (t.strip < .95) { t.strip = Math.min(.95, t.strip + k); if (t.strip > .8) this.gone(t); this.write(t); this.dirty = true; } }); }
+  // Called every frame. Trees are sorted again only when the view has moved or a tree has changed.
+  show(cam, frame) {
+    const e = cam.matrixWorld.elements, c = this.cd, p = cam.position, mv = (p.x - c[3]) ** 2 + (p.y - c[4]) ** 2 + (p.z - c[5]) ** 2; if (this.dirty && frame % 2 === 0 || -e[8] * c[0] - e[9] * c[1] - e[10] * c[2] < .9988 || mv > 9 || cam.fov !== this.cf || cam.aspect !== this.ca || frame % 15 === 0) { this.dirty = false; this.cf = cam.fov; this.ca = cam.aspect; c.set([-e[8], -e[9], -e[10], p.x, p.y, p.z]); this.lod(cam); }
+    const g = this.grass; if (!g) return; const x = p.x, z = p.z, y = this.T.height(clamp(x, -HALF, HALF), clamp(z, -HALF, HALF)); g.visible = p.y - y < 45; if (!g.visible) return;
+    const B = 110, near = (v, c) => { const d = v - c + B / 2; return c + d - Math.floor(d / B) * B - B / 2; }; for (const m of g.children) { const cx = near(m.userData.c[0], x), cz = near(m.userData.c[1], z), h = this.T.height(clamp(cx, -HALF, HALF), clamp(cz, -HALF, HALF)), town = cx > GX + 3 && cz > GZ + 3 && cx < GX + NBX * BL - 3 && cz < GZ + NBZ * BL - 3; let on = !town && seen(cx, h, cz, 26); if (!town && !on) { const dx = cx - x, dz = cz - z; if (Math.abs(dx) > 44) on = seen(cx - Math.sign(dx) * B, h, cz, 26); if (!on && Math.abs(dz) > 44) on = seen(cx, h, cz - Math.sign(dz) * B, 26); } m.visible = on; }
+  }
   lod(cam) {
-    const n = [[0, 0, 0], [0, 0, 0]], R = this.q.treeDist, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, mx = this.mx; cam.getWorldDirection(_v);
-    for (let i = 0; i < this.n; i++) {
-      const q = i * 16, y = mx[q + 13]; if (y < -500) continue; const dx = mx[q + 12] - cx, dy = y - cy, dz = mx[q + 14] - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > 90 && (dx * _v.x + dy * _v.y + dz * _v.z) < d * .22) continue;
-      const k = this.t[i].k; let l = d < R ? 0 : 1; if (!l && n[0][k] >= this.im[0][k].userData.cap) l = 1; const m = this.im[l][k], c = n[l][k]++; m.instanceMatrix.array.set(mx.subarray(q, q + 16), c * 16); m.userData.a.array.set(this.inf.subarray(i * 4, i * 4 + 4), c * 4);
+    const R = this.q.treeDist, R1 = R * R, R2 = (R * 2.1) ** 2, p = cam.position, cx = p.x, cy = p.y, cz = p.z, S = this.mx, I = this.inf, K = this.kd, e = cam.matrixWorld.elements, vx = -e[8], vy = -e[9], vz = -e[10], t = Math.tan(cam.fov * Math.PI / 360), cut = Math.cos(Math.min(1.5, Math.atan(t * Math.sqrt(1 + cam.aspect * cam.aspect)) + .16)), n = [0, 0, 0, 0, 0, 0, 0, 0, 0], im = this.im;
+    for (let i = 0, N = this.n; i < N; i++) {
+      const q = i * 16, y = S[q + 13]; if (y < -500) continue; const dx = S[q + 12] - cx, dy = y - cy, dz = S[q + 14] - cz, d2 = dx * dx + dy * dy + dz * dz; let l = d2 < R1 ? 0 : d2 < R2 ? 1 : 2; if (dx * vx + dy * vy + dz * vz < cut * Math.sqrt(d2)) { if (d2 > 6400) continue; if (d2 > 900) l = 2; } // behind you: kept only for the shadow it may throw
+      const k = K[i]; if (!l && n[k] >= im[0][k].userData.cap) l = 1; const m = im[l][k], c = n[l * 3 + k]++, D = m.instanceMatrix.array, o = c * 16, A = m.userData.a.array, a = c * 4, b = i * 4; for (let w = 0; w < 16; w++) D[o + w] = S[q + w]; A[a] = I[b]; A[a + 1] = I[b + 1]; A[a + 2] = I[b + 2]; A[a + 3] = I[b + 3];
     }
-    for (let l = 0; l < 2; l++) for (let k = 0; k < 3; k++) { const m = this.im[l][k], c = n[l][k]; m.count = c; m.visible = c > 0; if (!c) continue; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; m.userData.a.clearUpdateRanges(); m.userData.a.addUpdateRange(0, c * 4); m.userData.a.needsUpdate = true; }
+    for (let l = 0; l < 3; l++) for (let k = 0; k < 3; k++) { const m = im[l][k], c = n[l * 3 + k]; m.count = c; m.visible = c > 0; if (!c) continue; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; m.userData.a.clearUpdateRanges(); m.userData.a.addUpdateRange(0, c * 4); m.userData.a.needsUpdate = true; }
   }
   reset() { this.fall = []; this.burning = []; this.lost = 0; this.cur = 0; this.ver = this.T.version; for (const t of this.t) { t.st = 0; t.burn = 0; t.ang = 0; t.strip = 0; t.body = null; t.lit = t.cnt = false; this.write(t); } this.dirty = true; }
 }

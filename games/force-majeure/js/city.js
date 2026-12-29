@@ -5,6 +5,7 @@ import { DOM, HALF, HN, HC, SN, SC, GX, GZ, BL, NBX, NBZ, RNG, TAU, clamp, lerp,
 import { MAP, ROADS } from './maps.js';
 import { facadeMaterial, FLOOR } from './facade.js';
 import { writeInst, join, mat4 } from './bodies.js';
+import { Herd } from './cull.js';
 
 const Q0 = new THREE.Quaternion(), QT = new THREE.Quaternion(), V = new THREE.Vector3(), AX = new THREE.Vector3();
 const DUST = [.40, .37, .33];
@@ -130,7 +131,7 @@ if (MAP.marks.includes('ship')) { const Q = MAP.quay; const yard = { id: this.b.
       s.uniforms.tC = { value: tex.rock }; s.uniforms.uSnow = this.U.uSnow; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;varying vec3 vLN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=(mat3(instanceMatrix)*position)*.22+instanceMatrix[3].xyz*.013;vLN=normalize(mat3(instanceMatrix)*normal);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;varying vec3 vLN;uniform sampler2D tC;uniform float uSnow;').replace('#include <color_fragment>', '#include <color_fragment>\nvec3 an=abs(vLN);vec4 k=texture2D(tC,an.y>.6?vL.xz:an.x>.6?vL.zy:vL.xy);diffuseColor.rgb*=.45+.85*k.b;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.92),smoothstep(.3,.8,vLN.y)*uSnow);').replace('#include <normal_fragment_maps>', 'normal=normalize(normal+vec3((k.rg-.5)*1.3,0.));');
     };
-    this.rub = new THREE.InstancedMesh(rg, rm, cap); this.rub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.rub.castShadow = this.rub.receiveShadow = true; this.rub.frustumCulled = false; this.rub.count = 0; this.rub.setColorAt(0, new THREE.Color(1, 1, 1)); this.group.add(this.rub); this.rubN = 0; this.rubRef = new Array(cap).fill(null);
+    this.rub = new THREE.InstancedMesh(rg, rm, cap); this.rub.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.rub.castShadow = this.rub.receiveShadow = true; this.rub.frustumCulled = false; this.rub.count = 0; this.rub.setColorAt(0, new THREE.Color(1, 1, 1)); { const lg = new THREE.BoxGeometry(1, 1, 1), lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const o = seen[[lp.getX(i), lp.getY(i), lp.getZ(i)].map(v => v.toFixed(2)).join()]; lp.setXYZ(i, lp.getX(i) + o[0], lp.getY(i) + o[1], lp.getZ(i) + o[2]); } const l2 = lg.toNonIndexed(); l2.computeVertexNormals(); this.herd(this.rub, { r: 2, lite: l2, far: 110 }); } this.rubN = 0; this.rubRef = new Array(cap).fill(null);
   }
 
   // ---------- streetlights and other street furniture ----------
@@ -141,7 +142,7 @@ if (MAP.marks.includes('ship')) { const Q = MAP.quay; const yard = { id: this.b.
     const g = join([{ g: cyl(.11, 7.4), m: mat4(0, 3.7, 0) }, { g: cyl(.2, .8), m: mat4(0, .4, 0) }, { g: new THREE.BoxGeometry(2.2, .09, .09), m: mat4(1, 7.35, 0) }, { g: new THREE.BoxGeometry(.85, .12, .3), m: mat4(1.95, 7.33, 0) }, { g: new THREE.BoxGeometry(.7, .05, .24), m: mat4(1.95, 7.25, 0), part: 1 }]);
     const m = new THREE.MeshStandardMaterial({ color: '#3b4146', roughness: .5, metalness: .6 });
     m.onBeforeCompile = s => { s.uniforms.uNight = this.U.uNight; s.uniforms.uPower = this.U.uPower; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart;varying float vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=aPart;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vP;uniform float uNight,uPower;').replace('#include <emissivemap_fragment>', 'if(vP>.5)totalEmissiveRadiance+=vec3(1.,.66,.33)*16.*uNight*uPower;'); };
-    this.lampPts = pts; this.lamps = new THREE.InstancedMesh(g, m, pts.length); this.lamps.castShadow = true; this.lamps.frustumCulled = false; this.lampSt = new Uint8Array(pts.length); this.group.add(this.lamps);
+    this.lampPts = pts; this.lamps = new THREE.InstancedMesh(g, m, pts.length); this.lamps.castShadow = true; this.lamps.frustumCulled = false; this.lampSt = new Uint8Array(pts.length); this.herd(this.lamps, { r: 7 });
   }
   setLamp(i, st, q = null) { const [x, z, a] = this.lampPts[i]; this.lampSt[i] = st; if (!q) q = QT.setFromAxisAngle(V.set(0, 1, 0), a); writeInst(this.lamps, i, x, this.T.height(x, z), z, q, 1, 1, 1); }
 
@@ -198,6 +199,9 @@ if (MAP.marks.includes('ship')) { const Q = MAP.quay; const yard = { id: this.b.
     }
   }
 
+  herd(src, o) { const h = new Herd(src, o); (this.herds ||= []).push(h); this.group.add(...h.m); return h; }
+  show() { for (const h of this.herds) h.update(); }
+
   // ---------- cars ----------
   buildCars() {
     const prof = (p, w, z0) => { const s = new THREE.Shape(); p.forEach((v, i) => i ? s.lineTo(v[0], v[1]) : s.moveTo(v[0], v[1])); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelSize: .07, bevelThickness: .09, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, -w / 2 + z0); };
@@ -210,7 +214,10 @@ if (MAP.marks.includes('ship')) { const Q = MAP.quay; const yard = { id: this.b.
     for (let i = 0; i <= NBX; i++) for (let j = 0; j < NBZ; j++) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) if (R.chance(this.q.cars)) this.cars.push({ x: GX + i * BL + s * 4.0, z: GZ + j * BL + 15 + k * 6 + (s > 0 ? 24 - 12 : 12) * .5, a: s > 0 ? Math.PI / 2 : -Math.PI / 2, park: true });
     for (let n = 0; n < 78; n++) { const h = R.chance(.5), i = R.i(0, h ? NBX - 1 : NBX), j = R.i(0, h ? NBZ : NBZ - 1); this.cars.push({ h, i, j, dir: R.chance(.5) ? 1 : -1, t: R.next(), sp: R.r(9, 14), park: false }); }
     this.carM = new THREE.InstancedMesh(g, m, this.cars.length); this.carM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.carM.castShadow = this.carM.receiveShadow = true; this.carM.frustumCulled = false; const c = new THREE.Color();
-    this.cars.forEach((o, i) => { o.id = i; o.c0 = R.pick(cols); o.sz = R.chance(.35) ? 1.22 : 1; this.carM.setColorAt(i, c.set(o.c0)); o.init = { ...o }; }); this.group.add(this.carM);
+    this.cars.forEach((o, i) => { o.id = i; o.c0 = R.pick(cols); o.sz = R.chance(.35) ? 1.22 : 1; this.carM.setColorAt(i, c.set(o.c0)); o.init = { ...o }; });
+    // Far off, a car is a plain body, a cabin and four dark blocks for wheels
+    const flat = (p, w) => { const s = new THREE.Shape(); p.forEach((v, i) => i ? s.lineTo(v[0], v[1]) : s.moveTo(v[0], v[1])); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2); }, L = [{ g: flat([[-2.22, .30], [2.2, .30], [2.24, .62], [1.98, .88], [.95, 1], [-1.75, 1.02], [-2.22, .9]], 1.8) }, { g: flat([[-1.62, 1], [.99, 1], [.30, 1.48], [-1.14, 1.5]], 1.52), part: 1 }, { g: new THREE.PlaneGeometry(1.32, 1.4).rotateX(-Math.PI / 2), m: mat4(-.41, 1.515, 0) }];
+    for (const x of [-1.32, 1.36]) L.push({ g: new THREE.BoxGeometry(.62, .62, 1.86), m: mat4(x, .33, 0), part: 2 }); for (const z of [-.62, .62]) L.push({ g: new THREE.PlaneGeometry(.38, .15).rotateY(Math.PI / 2), m: mat4(2.27, .68, z), part: 3 }, { g: new THREE.PlaneGeometry(.36, .14).rotateY(-Math.PI / 2), m: mat4(-2.27, .78, z), part: 4 }); this.herd(this.carM, { r: 3, lite: join(L), far: 150 });
   }
   carPlace(o) { // lane position on the street grid
     const L = BL * o.t, x0 = GX + o.i * BL, z0 = GZ + o.j * BL, f = o.dir > 0 ? L : BL - L;
@@ -261,9 +268,11 @@ if (MAP.marks.includes('ship')) { const Q = MAP.quay; const yard = { id: this.b.
   // ---------- people ----------
   buildPeople() {
     const cap = (r, h) => new THREE.CapsuleGeometry(r, h, 2, 6), g = join([{ g: cap(.2, .42), m: mat4(0, 1.12, 0), part: 0 }, { g: new THREE.SphereGeometry(.14, 8, 6), m: mat4(0, 1.62, 0), part: 1 }, { g: cap(.085, .6), m: mat4(0, .42, .1), part: 2 }, { g: cap(.085, .6), m: mat4(0, .42, -.1), part: 3 }, { g: cap(.06, .42), m: mat4(0, 1.12, .27), part: 3 }, { g: cap(.06, .42), m: mat4(0, 1.12, -.27), part: 2 }]);
-    const m = new THREE.MeshStandardMaterial({ roughness: .9 }); m.onBeforeCompile = s => { s.uniforms.uTime = this.U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart;attribute float aWalk;uniform float uTime;varying float vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=aPart;if(aPart>1.5){float hy=position.y>.85?1.35:.82;float an=sin(uTime*7.*max(aWalk,.01)+float(gl_InstanceID)*1.7)*.75*min(aWalk,1.)*(aPart>2.5?1.:-1.);float dy=position.y-hy;transformed.y=hy+dy*cos(an);transformed.x=position.x-dy*sin(an);}'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vP;').replace('#include <color_fragment>', 'vec3 cc=vColor.rgb;diffuseColor.rgb=vP<.5?cc:vP<1.5?mix(vec3(.62,.42,.30),vec3(.20,.11,.07),fract(cc.r*7.3)):(vP>1.5?mix(vec3(.03,.04,.07),vec3(.09,.075,.06),fract(cc.g*9.1)):cc);'); };
+    const m = new THREE.MeshStandardMaterial({ roughness: .9 }); m.onBeforeCompile = s => { s.uniforms.uTime = this.U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart;attribute float aWalk,aId;uniform float uTime;varying float vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=aPart;if(aPart>1.5){float hy=position.y>.85?1.35:.82;float an=sin(uTime*7.*max(aWalk,.01)+aId*1.7)*.75*min(aWalk,1.)*(aPart>2.5?1.:-1.);float dy=position.y-hy;transformed.y=hy+dy*cos(an);transformed.x=position.x-dy*sin(an);}'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vP;').replace('#include <color_fragment>', 'vec3 cc=vColor.rgb;diffuseColor.rgb=vP<.5?cc:vP<1.5?mix(vec3(.62,.42,.30),vec3(.20,.11,.07),fract(cc.r*7.3)):(vP>1.5?mix(vec3(.03,.04,.07),vec3(.09,.075,.06),fract(cc.g*9.1)):cc);'); };
     const n = this.q.people, R = this.R; this.walk = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); g.setAttribute('aWalk', this.walk); this.pplM = new THREE.InstancedMesh(g, m, n); this.pplM.castShadow = true; this.pplM.frustumCulled = false; this.pplM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.ppl = []; const c = new THREE.Color();
-    for (let i = 0; i < n; i++) { this.ppl.push({ id: i }); this.pplM.setColorAt(i, c.setHSL(R.next(), R.r(.15, .65), R.r(.25, .6))); } this.group.add(this.pplM);
+    for (let i = 0; i < n; i++) { this.ppl.push({ id: i }); this.pplM.setColorAt(i, c.setHSL(R.next(), R.r(.15, .65), R.r(.25, .6))); }
+    const cy = (r, h) => new THREE.CylinderGeometry(r, r, h, 4, 1, true), L = join([{ g: cy(.21, .8), m: mat4(0, 1.12, 0), part: 0 }, { g: new THREE.SphereGeometry(.15, 5, 3), m: mat4(0, 1.62, 0), part: 1 }, { g: cy(.09, .76), m: mat4(0, .42, .1), part: 2 }, { g: cy(.09, .76), m: mat4(0, .42, -.1), part: 3 }, { g: cy(.065, .54), m: mat4(0, 1.12, .27), part: 3 }, { g: cy(.065, .54), m: mat4(0, 1.12, -.27), part: 2 }]);
+    this.herd(this.pplM, { r: 1.5, lite: L, far: 70, extra: { aWalk: this.walk, aId: new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1) } });
   }
   spawnPerson(p) { const h = Math.random() < .5, i = Math.floor(rnd(h ? NBX : NBX + 1)), j = Math.floor(rnd(h ? NBZ + 1 : NBZ)), s = Math.random() < .5 ? 1 : -1; p.h = h; p.x = GX + i * BL + (h ? rnd(8, 52) : s * 6.4); p.z = GZ + j * BL + (h ? s * 6.4 : rnd(8, 52)); p.d = Math.random() < .5 ? 1 : -1; p.sp = rnd(1.1, 1.7); p.a = h ? (p.d > 0 ? 0 : Math.PI) : (p.d > 0 ? -Math.PI / 2 : Math.PI / 2); p.st = 0; p.t = 0; }
   updatePeople(dt, threat, alarm) {

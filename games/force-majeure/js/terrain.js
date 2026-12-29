@@ -146,10 +146,11 @@ export class Terrain {
     this.paint(x, z, r * 1.7, 3, .95, .35);
   }
   touch() { this.dirtyH = true; this.version++; }
+  // Each of these is a megabyte for the graphics card, so they take turns instead of all going in one frame
   update() {
-    if (this.dirtyH) { this.tHeight.needsUpdate = true; this.dirtyH = false; }
-    if (this.dirtyS) { this.tState.needsUpdate = true; this.dirtyS = false; }
-    if (this.dirtyS2) { this.tState2.needsUpdate = true; this.dirtyS2 = false; }
+    const n = this.turn = ((this.turn || 0) + 1) % 4; if (this.dirtyH && !(n & 1)) { this.tHeight.needsUpdate = true; this.dirtyH = false; }
+    if (this.dirtyS && n === 1) { this.tState.needsUpdate = true; this.dirtyS = false; }
+    if (this.dirtyS2 && n === 3) { this.tState2.needsUpdate = true; this.dirtyS2 = false; }
   }
   // Let stretched values fade slowly: heat cools, dust settles.
   cool(dt) {
@@ -216,18 +217,23 @@ varying vec3 vWP; varying vec3 vWN;
 uniform sampler2D tGrass,tRock,tSand,tAsphalt,tConcrete,tState,tState2,tRegion,tRoad,tBlocks;
 uniform float uTime,uSnow,uWet,uNight,uPower,uDry; uniform vec4 uMark; uniform vec3 uMarkC;
 vec2 dN; float gR; vec3 gE; float gSnow,gRf; uniform float uRain;
-vec4 det(sampler2D t,vec2 p,float s){vec4 a=texture2D(t,p*s),b=texture2D(t,mat2(.8,.6,-.6,.8)*p*s*.31+.37);return mix(a,b,.4);}
+vec3 gX,gY; float gPx;
+// A pattern at two sizes. Where one repeat is smaller than a pixel it can only read as its average, so just the average is fetched.
+vec4 dt(sampler2D t,vec2 p,vec2 x,vec2 y,float s){const mat2 r=mat2(.8,.6,-.6,.8);vec4 b=textureGrad(t,r*p*s*.31+.37,r*x*s*.31,r*y*s*.31);return mix(gPx*s>1.1?textureLod(t,vec2(.5),20.):textureGrad(t,p*s,x*s,y*s),b,.4);}
+vec4 det(sampler2D t,vec2 p,float s){return dt(t,p,gX.xz,gY.xz,s);}
+// Rock wraps around steep ground. Only the sides that show are read.
+vec4 rk(vec3 w,vec3 N,float sl,float s){vec4 a=vec4(0.);float k=smoothstep(.12,.3,sl),q=smoothstep(-.2,.2,abs(N.x)-abs(N.z));if(k<1.)a+=dt(tRock,w.xz,gX.xz,gY.xz,s)*(1.-k);if(k>0.){if(q<1.)a+=dt(tRock,w.xy,gX.xy,gY.xy,s)*k*(1.-q);if(q>0.)a+=dt(tRock,w.zy,gX.zy,gY.zy,s)*k*q;}return a;}
 float ln(float d,float w,float a){return 1.-smoothstep(w-a,w+a,abs(d));}
 float bx(float v,float a,float b,float f){return smoothstep(a-f,a+f,v)*(1.-smoothstep(b-f,b+f,v));}
 vec3 ground(){
  vec2 p=vWP.xz; float y=vWP.y; vec3 N=normalize(vWN); float slope=1.-N.y, dist=length(cameraPosition-vWP);
- float px=max(fwidth(p.x),fwidth(p.y))*1.1+.004;
+ float px=max(fwidth(p.x),fwidth(p.y))*1.1+.004; gX=dFdx(vWP);gY=dFdy(vWP);gPx=min(length(gX),length(gY));
  vec4 st=texture2D(tState,p/${DOM}.+.5), s2=texture2D(tState2,p/${DOM}.+.5), rg=texture2D(tRegion,p/${DOM}.+.5);
 #ifdef FAR
  st=vec4(0.);s2=vec4(0.);rg=vec4(1.,vReg,0.);
 #endif
  vec4 G=det(tGrass,p,.19), S=det(tSand,p,.23);
- vec4 R=.62*mix(det(tRock,p,.045),mix(det(tRock,vWP.xy,.045),det(tRock,vWP.zy,.045),smoothstep(-.2,.2,abs(N.x)-abs(N.z))),smoothstep(.12,.3,slope))+.38*mix(det(tRock,p,.17),mix(det(tRock,vWP.xy,.17),det(tRock,vWP.zy,.17),smoothstep(-.2,.2,abs(N.x)-abs(N.z))),smoothstep(.12,.3,slope)); R.b=clamp((R.b-.5)*1.7+.5,0.,1.);R.a=clamp((R.a-.5)*1.5+.5,0.,1.);
+ vec4 R=.62*rk(vWP,N,slope,.045)+.38*rk(vWP,N,slope,.17); R.b=clamp((R.b-.5)*1.7+.5,0.,1.);R.a=clamp((R.a-.5)*1.5+.5,0.,1.);
  float m1=texture2D(tSand,p*.0037).b, m2=texture2D(tGrass,p*.013).b, m3=texture2D(tRock,p*.0021).b;
  // Grass and meadow
  vec3 c=mix(${v3(g.grass[0])},${v3(g.grass[1])},G.b*.8+m1*.55-.16);
@@ -257,7 +263,7 @@ vec3 ground(){
  c=mix(c,rc,wR); dN=mix(dN,(R.rg-.5)*3.6,wR); gR=mix(gR,.86,wR); H=mix(H,R.a,wR);
  // Sulphur crust around the crater
  c=mix(c,vec3(.40,.35,.13),smoothstep(60.,36.,vd)*smoothstep(.62,.95,R.b+m2*.35)*.5);
- vec4 A=det(tAsphalt,p,.17), C=det(tConcrete,p,.21); float pave=0.;
+ float pave=0.;
  // Country roads
  vec2 rd=texture2D(tRoad,p/${DOM}.+.5).rg;
 #ifndef FAR
@@ -269,6 +275,7 @@ vec3 ground(){
  rd=vec2(60.,0.);{float a=p.x-${(MAP.hwy?.[0] ?? 1e6).toFixed(1)},b=p.y-${(MAP.hwy?.[1] ?? 1e6).toFixed(1)};if(dist<5200.)rd=abs(a)<abs(b)?vec2(a,p.y):vec2(b,p.x);}
 #endif
  float ad=max(abs(rd.x),nb-2.4);
+ vec2 tq=p-vec2(${GX}.,${GZ}.),tl=vec2(${NBX * BL}.,${NBZ * BL}.),to=max(max(-tq,tq-tl),0.); vec4 A=vec4(.5),C=vec4(.5); if((ad<9.||max(to.x,to.y)<7.6${MAP.quay ? '||(p.y>365.&&p.x>-60.&&p.x<446.)' : ''})&&y>-1.){A=det(tAsphalt,p,.17);C=det(tConcrete,p,.21);}
  if(ad<9.&&y>-1.){float a=1.-smoothstep(4.1,4.5,ad+(S.a-.5)*.5); float g=1.-smoothstep(5.2,7.4,ad+(S.a-.5)*1.6);
   c=mix(c,vec3(.20,.17,.125)*(.6+.8*S.b),g*(1.-a)); vec3 ac=mix(vec3(.030),vec3(.082),A.b);
   float yl=(ln(rd.x-.13,.055,px)+ln(rd.x+.13,.055,px))*step(ad,2.); float wl=ln(ad-3.75,.07,px);
@@ -370,20 +377,21 @@ export function terrainMesh(t, tex, U) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3)); g.setIndex(idx);
     const at = new THREE.InstancedBufferAttribute(new Float32Array(NT * NT * 3), 3); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iTile', at);
     g.instanceCount = 0;
-    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = true; m.customDepthMaterial = dep; group.add(m);
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = true; m.customDepthMaterial = dep; m.renderOrder = 3 + st * .1; group.add(m); // after whatever stands on it, so hidden ground costs nothing
     return { g, at, m };
   });
-  const fg = farGrid(); if (fg) { const m = new THREE.Mesh(fg, mk(true)); m.frustumCulled = false; m.receiveShadow = false; group.add(m); }
+  const fg = farGrid(); if (fg) { const m = new THREE.Mesh(fg, mk(true)); m.frustumCulled = false; m.receiveShadow = false; m.renderOrder = 4; group.add(m); }
   const fr = new THREE.Frustum(), M = new THREE.Matrix4(), bb = new THREE.Box3();
   group.userData.lod = (cam, near) => {
     fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const n = [0, 0, 0];
+    const n = [0, 0, 0], L = [];
     for (let j = 0; j < NT; j++) for (let i = 0; i < NT; i++) {
       const x = i * W - HALF, z = j * W - HALF; bb.min.set(x, -60, z); bb.max.set(x + W, Math.max(330, t.top + 40), z + W);
       const d = Math.hypot(Math.max(Math.abs(cam.position.x - x - W / 2) - W / 2, 0), Math.max(Math.abs(cam.position.z - z - W / 2) - W / 2, 0), Math.max(0, cam.position.y - 60) * .7);
       if (!fr.intersectsBox(bb) && d > 260) continue;
-      const l = d < near ? 0 : d < near * 2.6 ? 1 : 2; lods[l].at.array.set([x, z, 0], n[l]++ * 3);
+      L.push([d, x, z]);
     }
+    L.sort((a, b) => a[0] - b[0]); for (const [d, x, z] of L) { const l = d < near ? 0 : d < near * 2.6 ? 1 : 2, a = lods[l].at.array, q = n[l]++ * 3; a[q] = x; a[q + 1] = z; } // nearest first
     lods.forEach((l, i) => { l.g.instanceCount = n[i]; l.m.visible = n[i] > 0; l.at.needsUpdate = true; });
   };
   return group;

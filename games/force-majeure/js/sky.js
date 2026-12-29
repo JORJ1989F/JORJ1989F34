@@ -33,6 +33,9 @@ const KEYS = [
 const mix3 = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _q = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
 
+// Soft shadow edges need 16 looks at the shadow map, but only at the edges. Six looks first: if they agree, the point is plainly lit or plainly shaded and the rest are skipped.
+{ const S = THREE.ShaderChunk, a = '\tuv -= f * texelSize;', k = S.shadowmap_pars_fragment, i = k.indexOf(a), j = k.indexOf('shadow = (', i); if (i > 0 && j > 0) { const T = (x, y) => `texture2DCompare( shadowMap, uv + vec2( ${x}, ${y} ), shadowCoord.z )`; S.shadowmap_pars_fragment = k.slice(0, j) + `float q6 = ${T('0.', '0.')} + ${T('dx', 'dy')} + ${T('-dx', '-dy')} + ${T('2.*dx', '-dy')} + ${T('-dx', '2.*dy')} + ${T('2.*dx', '2.*dy')};\nif ( q6 < .5 ) shadow = 0.; else if ( q6 > 5.5 ) shadow = 1.; else ` + k.slice(j); } }
+
 export class Sky {
   constructor(renderer, scene, tex, U) {
     this.r = renderer; this.scene = scene; this.U = U;
@@ -120,7 +123,7 @@ void main(){vec3 v=normalize(d);int ok=int(uOrbK.x+.5);float R=uOrb.w,on=uOrbK.y
  }
  gl_FragColor=vec4(max(c,0.),1.);}`
     }));
-    this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
+    this.dome.frustumCulled = false; this.dome.renderOrder = 9; /* drawn last, only where nothing else is */ scene.add(this.dome);
 
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; this.sun.shadow.bias = -.0004; this.sun.shadow.normalBias = .35;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x222222, .6);

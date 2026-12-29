@@ -12,7 +12,7 @@ export class Particles {
     this.cap = cap; this.n = 0; this.lo = cap; this.hi = -1; this.U = U; this.budget = 0;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.a = ['aP', 'aV', 'aS', 'aC'].map(k => { const b = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; });
-    for (let i = 0; i < cap; i++) this.a[0].array[i * 4 + 3] = -1e4;
+    this.arr = this.a.map(b => b.array); for (let i = 0; i < cap; i++) this.a[0].array[i * 4 + 3] = -1e4;
     g.instanceCount = cap;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
@@ -40,7 +40,7 @@ void main(){ float r=length(u); if(r>1.)discard; float f=k.x; vec3 cam=cameraPos
   }
   emit(x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, kind = 0, grav = 0) {
     const i = this.n, q = i * 4; this.n = (i + 1) % this.cap; if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i;
-    this.a[0].array.set([x, y, z, this.U.uTime.value], q); this.a[1].array.set([vx, vy, vz, life], q); this.a[2].array.set([s0, s1, grav, kind], q); this.a[3].array.set([r, g, b, a], q);
+    const [A, B, C, D] = this.arr; A[q] = x; A[q + 1] = y; A[q + 2] = z; A[q + 3] = this.U.uTime.value; B[q] = vx; B[q + 1] = vy; B[q + 2] = vz; B[q + 3] = life; C[q] = s0; C[q + 1] = s1; C[q + 2] = grav; C[q + 3] = kind; D[q] = r; D[q + 1] = g; D[q + 2] = b; D[q + 3] = a;
   }
   dust(x, y, z, s, n = 3, c = [.42, .38, .33], v = 5, life = 5) {
     for (let i = 0; i < n; i++) { const a = rnd(TAU), k = rnd(.4, 1) * v; this.emit(x + rnd(-s, s) * .5, y + rnd(0, s) * .4, z + rnd(-s, s) * .5, Math.cos(a) * k, rnd(.2, 1) * v * .6, Math.sin(a) * k, life * rnd(.7, 1.3), s * .6, s * rnd(2, 3.4), c[0] * rnd(.85, 1.1), c[1], c[2], rnd(.35, .6), 0, .25); }
@@ -77,7 +77,7 @@ void main(){float t=uTime*(.62+k.x*.2),h=u.y,sd=k.x*17.; float edge=smoothstep(1
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
   }
   begin() { this.n = 0; }
-  add(x, y, z, s, seed, i) { if (this.n >= this.cap) return; this.p.array.set([x, y, z, s], this.n * 4); this.q.array.set([seed, i], this.n * 2); this.n++; }
+  add(x, y, z, s, seed, i) { if (this.n >= this.cap) return; const P = this.p.array, Q = this.q.array, k = this.n * 4; P[k] = x; P[k + 1] = y; P[k + 2] = z; P[k + 3] = s; Q[k / 2] = seed; Q[k / 2 + 1] = i; this.n++; }
   end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.p.clearUpdateRanges(); this.q.clearUpdateRanges(); this.p.addUpdateRange(0, this.n * 4); this.q.addUpdateRange(0, this.n * 2); this.p.needsUpdate = this.q.needsUpdate = true; } }
 }
 

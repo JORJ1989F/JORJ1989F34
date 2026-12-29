@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MAP, VOLC, RIVER, stepOk } from './maps.js';
 import { HALF, TAU, clamp, lerp, damp, smooth, rnd, noise2 } from './util.js';
 import { writeInst } from './bodies.js';
+import { Herd } from './cull.js';
 import { Flow } from './spread.js';
 
 const COL = { dust: [.40, .32, .24, 0], dark: [.17, .165, .165, 0], water: [.60, .67, .72, 0], fire: [.42, .16, .05, 2.6], snow: [.86, .9, .95, 0], ash: [.20, .19, .19, 0], steam: [.92, .92, .92, 0], red: [.44, .20, .12, 0], night: [.09, .095, .11, 0], void: [.02, .015, .03, .15], leaf: [.32, .27, .12, 0], salt: [.8, .78, .72, 0] };
@@ -19,7 +20,7 @@ export class Sim {
     const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + noise2(x * 1.7 + 5, y * 1.7 + z * 2.1) * .34 + noise2(x * 4 + z * 3, y * 4) * .12; p.setXYZ(i, x * n, y * n, z * n); } g.computeVertexNormals();
     this.hot = new THREE.InstancedBufferAttribute(new Float32Array(260), 1); this.hot.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aHot', this.hot); const m = new THREE.MeshStandardMaterial({ roughness: .9 });
     m.onBeforeCompile = s => { s.uniforms.tR = { value: ctx.tex.rock }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHot;varying float vH;varying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=aHot;vL=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;varying vec3 vL;uniform sampler2D tR;').replace('#include <color_fragment>', '#include <color_fragment>\nvec4 k=texture2D(tR,vL.xy*.35+vL.z*.21);diffuseColor.rgb*=.4+.9*k.b;').replace('#include <normal_fragment_maps>', 'normal=normalize(normal+vec3((k.rg-.5)*1.4,0.));').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=mix(vec3(1.6,.16,.01),vec3(12.,5.,1.4),smoothstep(.4,1.4,vH-k.a*.5))*smoothstep(.05,.6,vH-k.a*.45)*max(vH,0.)*2.;'); };
-    this.rocks = new THREE.InstancedMesh(g, m, 260); this.rocks.castShadow = this.rocks.receiveShadow = true; this.rocks.frustumCulled = false; this.rocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.rocks.setColorAt(0, new THREE.Color('#fff')); this.rockN = 0; this.rockRef = Array(260).fill(null); for (let i = 0; i < 260; i++) writeInst(this.rocks, i, 0, -900, 0, Q0, 0, 0, 0); ctx.scene.add(this.rocks);
+    this.rocks = new THREE.InstancedMesh(g, m, 260); this.rocks.castShadow = this.rocks.receiveShadow = true; this.rocks.frustumCulled = false; this.rocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.rocks.setColorAt(0, new THREE.Color('#fff')); this.rockN = 0; this.rockRef = Array(260).fill(null); for (let i = 0; i < 260; i++) writeInst(this.rocks, i, 0, -900, 0, Q0, 0, 0, 0); this.herd = new Herd(this.rocks, { r: 26, extra: { aHot: this.hot } }); ctx.scene.add(...this.herd.m);
     this.shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, TAU, 0, Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { a: { value: 0 } }, vertexShader: 'varying vec3 n,v;void main(){n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,v;uniform float a;void main(){float f=pow(1.-abs(dot(n,v)),3.);gl_FragColor=vec4(vec3(1.,.97,.92),f*a);}' })); this.shell.visible = false; this.shell.renderOrder = 6; ctx.scene.add(this.shell);
     this.glow = new THREE.PointLight(0xff7a30, 0, 700, 1.4); ctx.scene.add(this.glow);
   }
@@ -76,7 +77,7 @@ export class Sim {
     const { U, sky, terrain: T, fx, city, flora, water, audio } = this.ctx; this.queue = this.queue.filter(q => (q.at -= dt) > 0 || (this.spawn(q), false)); if (this.timers) this.timers = this.timers.filter(t => (t.t -= dt) > 0 || (t.f(), false));
     this.pull = this.pullN || 0; this.pullN = 0; this.orbN = null;
     for (const d of this.list) { d.t += dt; d.update(dt); if (d.t > d.life && !d.done) { d.done = true; d.end && d.end(); } } this.list = this.list.filter(d => !d.done);
-    for (const f of this.flows || []) f.update(dt); if (this.flows) this.flows = this.flows.filter(f => { if (f.act.size && f.t < 90 && (f.moving > .02 || f.t < 6)) return true; f.free(); return false; });
+    for (const f of this.flows || []) f.update(dt); if (this.flows) this.flows = this.flows.filter(f => { if (f.list.length && f.t < 90 && (f.moving > .02 || f.t < 6)) return true; f.free(); return false; });
     // Blast fronts
     for (const s of this.shocks) {
       const R0 = s.R; s.R += s.v * dt; const k = (1 - s.R / s.max); for (const b of city.b) { if (b.gone || s.hit.has(b)) continue; const d = Math.hypot(b.x - s.x, b.z - s.z); if (d > s.R) continue; s.hit.add(b); const f = clamp(1 - d / s.max), a = s.amt * f * f * 1.5 + s.amt * .12 * f, l = Math.max(d, 1); if (a > 2) this.hitB(b, a, (b.x - s.x) / l * 30 * f, 6 * f, (b.z - s.z) / l * 30 * f, s.o.burnB ? f : 0); }

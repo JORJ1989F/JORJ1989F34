@@ -2,20 +2,20 @@
 // Water really flows: it runs up beaches, fills streets, pushes cars and drains back to sea.
 // Produced by Jack Orville Rose Jr.
 import * as THREE from 'three';
+import { view } from './cull.js';
 import { DOM, HALF, HN, HS, SN, SC, clamp, smooth } from './util.js';
 import { HEIGHT_GLSL } from './terrain.js';
 import { SKY_GLSL } from './sky.js';
 
 const N = SN, NN = N * N, G = 9.81, RATE = 2.3;
+const DRAG = Float64Array.from({ length: 2400 }, (_, i) => ((i + .5) / 8) ** (-7 / 3)); // bed friction by depth, looked up for deep water
 
 export class Water {
   constructor(terrain) {
     this.t = terrain;
     this.b = new Float32Array(NN); this.h = new Float32Array(NN); this.qx = new Float32Array(NN); this.qz = new Float32Array(NN);
     this.K = new Float32Array(NN); this.foam = new Float32Array(NN); this.u = new Float32Array(NN); this.v = new Float32Array(NN);
-    this.blocked = new Uint8Array(NN); this.data = new Float32Array(NN * 4);
-    this.tex = new THREE.DataTexture(this.data, N, N, THREE.RGBAFormat, THREE.FloatType);
-    this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter;
+    this.blocked = new Uint8Array(NN); this.tx = [0, 1].map(() => { const t = new THREE.DataTexture(new Float32Array(NN * 4), N, N, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; return t; }); this.cur = 0; this.tex = this.tx[0]; this.half = false; this.acc = 0; this.sd = 0; this.blend = 1;
     this.level = 0; this.target = 0; this.waves = []; this.active = false; this.idle = 0; this.sources = []; this.rain = 0; this.maxLand = 0; this.energy = 0;
     this.bedVersion = -1; this.reset();
   }
@@ -29,7 +29,7 @@ export class Water {
     this.bed(); this.level = this.target = 0; this.waves.length = 0; this.sources.length = 0; this.rain = 0; this.active = false; this.maxLand = 0;
     for (let k = 0; k < NN; k++) { this.h[k] = Math.max(0, -this.b[k]); this.qx[k] = this.qz[k] = this.foam[k] = this.u[k] = this.v[k] = 0; }
     // Low ground away from the sea stays dry.
-    this.pack();
+    this.half = false; this.acc = 0; this.blend = 1; this.pack(true);
   }
   wake() { this.active = true; this.idle = 0; }
   // A long wave from outside the map. dir is its heading.
@@ -52,75 +52,85 @@ export class Water {
   depth(x, z) { return this.h[this.idx(x, z)]; }
   surface(x, z) { const k = this.idx(x, z); return this.h[k] > .06 ? this.b[k] + this.h[k] : -999; }
   update(dt) {
-    if (this.bedVersion !== this.t.version) { this.bedVersion = this.t.version; this.bed(); }
     this.level += clamp(this.target - this.level, -dt * .30, dt * .30);
     if (Math.abs(this.level) > .02 || this.sources.length || this.rain > .02 || this.waves.length) this.wake();
-    if (!this.active) return;
-    let sd = clamp(dt * RATE, 0, .16);
-    for (const w of this.waves) { w.s += 20.6 * sd; w.t += sd; }
-    this.waves = this.waves.filter(w => w.s < 1500 + w.w * w.n * 3.4);
-    this.step(sd); this.pack();
+    if (!this.active) { if (this.half) this.finish(); if (this.bedVersion !== this.t.version) this.bed(); return; }
+    // At a good frame rate each step is shared between two frames, and the surface shown glides from one step to the next.
+    this.acc += dt; if (this.half) this.finish(); else if (dt <= .034) { if (this.bedVersion !== this.t.version) this.bed(); this.sd = clamp((this.acc + dt) * RATE, 0, .16); this.acc = -dt; this.push(this.sd); this.flow(this.sd); this.half = true; } else { if (this.bedVersion !== this.t.version) this.bed(); this.sd = clamp(this.acc * RATE, 0, .16); this.acc = 0; this.push(this.sd); this.flow(this.sd); this.finish(true); }
+    this.blend = this.half ? 1 : dt <= .034 ? .5 : 1; // how far between the last two steps the surface is shown
     if (!this.waves.length && Math.abs(this.level) < .02 && !this.sources.length && this.rain < .02 && this.energy < .02 && this.maxLand < .1) this.idle += dt; else this.idle = 0;
     if (this.idle > 4) this.active = false;
   }
-  step(dt) {
-    const { b, h, qx, qz, K, foam } = this, gd = G * dt / SC, fs = G * .0011 * dt, fl = G * .0052 * dt;
-    // Sources (bursting rivers, rain on the hills)
+  finish(both) { this.half = false; this.settle(this.sd); this.pack(both); if (both) this.acc = 0; }
+  // Waves, bursting rivers and rain on the hills
+  push(sd) {
+    for (const w of this.waves) { w.s += 20.6 * sd; w.t += sd; } this.waves = this.waves.filter(w => w.s < 1500 + w.w * w.n * 3.4); const { b, h, blocked } = this;
     for (const s of this.sources) {
       const c = (s.x + HALF) / SC | 0, d = (s.z + HALF) / SC | 0, R = Math.ceil(s.r / SC);
-      for (let j = Math.max(1, d - R); j <= Math.min(N - 2, d + R); j++) for (let i = Math.max(1, c - R); i <= Math.min(N - 2, c + R); i++) if (!this.blocked[j * N + i]) h[j * N + i] += s.rate * dt;
+      for (let j = Math.max(1, d - R); j <= Math.min(N - 2, d + R); j++) for (let i = Math.max(1, c - R); i <= Math.min(N - 2, c + R); i++) if (!blocked[j * N + i]) h[j * N + i] += s.rate * sd;
     }
-    if (this.rain > .02) { const a = this.rain * dt * .012; for (let k = 0; k < NN; k++) if (b[k] > 0 && !this.blocked[k]) h[k] += a; }
-    for (let j = 0; j < N - 1; j++) for (let k = j * N, e = k + N - 1; k < e; k++) {
-      const Hk = b[k] + h[k], fr = b[k] > .8 ? fl : fs;
-      let m = k + 1, H = b[m] + h[m], d = (Hk > H ? Hk : H) - (b[k] > b[m] ? b[k] : b[m]);
-      if (d > .015) { let q = qx[k] + gd * d * (Hk - H); const a = q < 0 ? -q : q; q /= 1 + fr * a / (d * d * Math.cbrt(d)); const lim = d * 24; qx[k] = q > lim ? lim : q < -lim ? -lim : q; } else qx[k] = 0;
-      m = k + N; H = b[m] + h[m]; d = (Hk > H ? Hk : H) - (b[k] > b[m] ? b[k] : b[m]);
-      if (d > .015) { let q = qz[k] + gd * d * (Hk - H); const a = q < 0 ? -q : q; q /= 1 + fr * a / (d * d * Math.cbrt(d)); const lim = d * 24; qz[k] = q > lim ? lim : q < -lim ? -lim : q; } else qz[k] = 0;
+    if (this.rain > .02) { const a = this.rain * sd * .012; for (let k = 0; k < NN; k++) if (b[k] > 0 && !blocked[k]) h[k] += a; }
+  }
+  // First half of a step: how much water crosses each edge, and never more than a cell holds
+  flow(dt) {
+    const { b, h, qx, qz, K } = this, gd = G * dt / SC, fs = G * .0011 * dt, fl = G * .0052 * dt, c = dt / SC;
+    for (let j = 0; j < N - 1; j++) {
+      const s = j * N, e = s + N - 1; let bk = b[s], hk = h[s], ql = 0;
+      for (let k = s; k < e; k++) {
+        const bm = b[k + 1], hm = h[k + 1], n = k + N, bn = b[n], hn = h[n]; let x = 0, z = 0;
+        if (hk > .015 || hm > .015 || hn > .015) {
+          const Hk = bk + hk, fr = bk > .8 ? fl : fs, H = bm + hm, d = (Hk > H ? Hk : H) - (bk > bm ? bk : bm);
+          if (d > .015) { x = qx[k] + gd * d * (Hk - H); const a = x < 0 ? -x : x; if (a > 1e-4) x /= 1 + fr * a * (d < 6 ? 1 / (d * d * Math.cbrt(d)) : DRAG[d * 8 | 0] || 0); const l = d * 24; if (x > l) x = l; else if (x < -l) x = -l; }
+          const Hn = bn + hn, g = (Hk > Hn ? Hk : Hn) - (bk > bn ? bk : bn);
+          if (g > .015) { z = qz[k] + gd * g * (Hk - Hn); const a = z < 0 ? -z : z; if (a > 1e-4) z /= 1 + fr * a * (g < 6 ? 1 / (g * g * Math.cbrt(g)) : DRAG[g * 8 | 0] || 0); const l = g * 24; if (z > l) z = l; else if (z < -l) z = -l; }
+        }
+        qx[k] = x; qz[k] = z;
+        if (j > 0 && k > s) { const u = qz[k - N], o = ((x > 0 ? x : 0) + (z > 0 ? z : 0) - (ql < 0 ? ql : 0) - (u < 0 ? u : 0)) * c; K[k] = o > hk ? hk / o : 1; }
+        ql = x; bk = bm; hk = hm;
+      }
+      if (j > 0) { const k = e, u = qz[k - N], o = ((qx[k] > 0 ? qx[k] : 0) + (qz[k] > 0 ? qz[k] : 0) - (ql < 0 ? ql : 0) - (u < 0 ? u : 0)) * c; K[k] = o > h[k] ? h[k] / o : 1; }
     }
-    const c = dt / SC;
-    for (let j = 1; j < N; j++) for (let k = j * N + 1, e = j * N + N; k < e; k++) {
-      const o = (qx[k] > 0 ? qx[k] : 0) + (qz[k] > 0 ? qz[k] : 0) - (qx[k - 1] < 0 ? qx[k - 1] : 0) - (qz[k - N] < 0 ? qz[k - N] : 0);
-      K[k] = o * c > h[k] ? h[k] / (o * c) : 1;
-    }
-    let en = 0, ml = 0; const dec = Math.exp(-dt * .85);
-    for (let j = 1; j < N - 1; j++) for (let k = j * N + 1, e = j * N + N - 1; k < e; k++) {
-      let r = qx[k], l = qx[k - 1], d = qz[k], u = qz[k - N];
-      r *= r > 0 ? K[k] : K[k + 1]; l *= l > 0 ? K[k - 1] : K[k]; d *= d > 0 ? K[k] : K[k + N]; u *= u > 0 ? K[k - N] : K[k];
-      const h0 = h[k]; let v = h0 + c * (l + u - r - d); if (v < 0) v = 0; h[k] = v;
-      const D = v > .25 ? v : .25, U = (r + l) * .5 / D, V = (d + u) * .5 / D; this.u[k] = U; this.v[k] = V;
-      const sp = U * U + V * V, br = (v - h0) / dt;
-      let f = foam[k] * dec; if (v > .04) { const x = (sp / (G * D) - .62) * .55 + (br > 1.6 ? (br - 1.6) * .22 : 0); if (x > 0) f += x * dt * 1.6; } foam[k] = f > .85 ? .85 : f;
-      if (sp * v > en) en = sp * v; if (b[k] > 1.2 && v > ml && !this.blocked[k]) ml = v;
+    { const s = (N - 1) * N; for (let k = s + 1; k < s + N; k++) { const l = qx[k - 1], u = qz[k - N], o = ((qx[k] > 0 ? qx[k] : 0) + (qz[k] > 0 ? qz[k] : 0) - (l < 0 ? l : 0) - (u < 0 ? u : 0)) * c; K[k] = o > h[k] ? h[k] / o : 1; } }
+  }
+  // Second half: move it, then work out speed and foam
+  settle(dt) {
+    const { b, h, qx, qz, K, foam, u: Us, v: Vs, blocked } = this, c = dt / SC, idt = 1 / dt, dec = Math.exp(-dt * .85), GI = 1 / G; let en = 0, ml = 0;
+    for (let j = 1; j < N - 1; j++) {
+      let k = j * N + 1, l = qx[k - 1], Kl = K[k - 1], Kk = K[k];
+      for (const e = j * N + N - 1; k < e; k++) {
+        const Kr = K[k + 1], h0 = h[k]; let r = qx[k], d = qz[k], u = qz[k - N]; const l0 = r;
+        if (r === 0 && l === 0 && d === 0 && u === 0) { Us[k] = Vs[k] = 0; const f = foam[k]; if (f > 0) foam[k] = f < .002 ? 0 : f * dec; if (h0 > ml && b[k] > 1.2 && !blocked[k]) ml = h0; l = l0; Kl = Kk; Kk = Kr; continue; }
+        r *= r > 0 ? Kk : Kr; const L = l * (l > 0 ? Kl : Kk); d *= d > 0 ? Kk : K[k + N]; u *= u > 0 ? K[k - N] : Kk;
+        let v = h0 + c * (L + u - r - d); if (v < 0) v = 0; h[k] = v;
+        const Di = v > .25 ? 1 / v : 4, U = (r + L) * .5 * Di, V = (d + u) * .5 * Di; Us[k] = U; Vs[k] = V;
+        const sp = U * U + V * V, br = (v - h0) * idt; let f = foam[k] * dec; if (v > .04) { const x = (sp * GI * Di - .62) * .55 + (br > 1.6 ? (br - 1.6) * .22 : 0); if (x > 0) f += x * dt * 1.6; } foam[k] = f > .85 ? .85 : f;
+        if (sp * v > en) en = sp * v; if (v > ml && b[k] > 1.2 && !blocked[k]) ml = v; l = l0; Kl = Kk; Kk = Kr;
+      }
     }
     this.energy = en; this.maxLand = ml; if (!(en < 1e7) || !(ml < 400)) { this.level = 0; this.waves.length = this.sources.length = 0; this.rain = 0; for (let k = 0; k < NN; k++) { h[k] = Math.max(0, -b[k]); qx[k] = qz[k] = foam[k] = this.u[k] = this.v[k] = 0; } this.energy = this.maxLand = 0; }
     // Open edges follow the far ocean.
-    for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) for (const k of [r * N + i, (N - 1 - r) * N + i, i * N + r, i * N + N - 1 - r]) {
-      if (b[k] > -1) continue; const x = (k % N + .5) * SC - HALF, z = ((k / N | 0) + .5) * SC - HALF; h[k] = Math.max(0, this.far(x, z) - b[k]);
+    const calm = !this.waves.length, lv = this.level; for (let r = 0; r < 3; r++) for (let i = 0; i < N; i++) for (let q = 0; q < 4; q++) {
+      const k = q === 0 ? r * N + i : q === 1 ? (N - 1 - r) * N + i : q === 2 ? i * N + r : i * N + N - 1 - r; if (b[k] > -1) continue; if (calm) { h[k] = Math.max(0, lv - b[k]); continue; } const x = (k % N + .5) * SC - HALF, z = ((k / N | 0) + .5) * SC - HALF; h[k] = Math.max(0, this.far(x, z) - b[k]);
     }
   }
-  pack() {
-    const { b, h, foam, data } = this;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const k = j * N + i, q = k * 4; let e;
-      if (h[k] > .03) e = b[k] + h[k];
-      else {
-        let s = 0, n = 0;
-        for (let y = j > 0 ? -1 : 0; y <= (j < N - 1 ? 1 : 0); y++) for (let x = i > 0 ? -1 : 0; x <= (i < N - 1 ? 1 : 0); x++) { const m = k + y * N + x; if (h[m] > .03) { s += b[m] + h[m]; n++; } }
-        e = n ? s / n : -60;
-      }
-      data[q] = e; data[q + 1] = foam[k]; const u = this.u[k], v = this.v[k]; data[q + 2] = Math.min(1, Math.sqrt(u * u + v * v) * .09 + (b[k] > 1 && h[k] > .03 ? .45 : 0)); data[q + 3] = h[k];
+  // Writes the surface for the graphics card. Two textures take turns, so the last step stays available to blend from.
+  pack(both) {
+    const { b, h, foam, u: Us, v: Vs } = this; this.cur ^= 1; const t = this.tx[this.cur], data = t.image.data;
+    for (let j = 0; j < N; j++) for (let i = 0, k = j * N, q = k * 4; i < N; i++, k++, q += 4) {
+      const hk = h[k]; let e = -60; if (hk > .03) { e = b[k] + hk; const u = Us[k], v = Vs[k]; data[q + 2] = Math.min(1, (u !== 0 || v !== 0 ? Math.sqrt(u * u + v * v) * .09 : 0) + (b[k] > 1 ? .45 : 0)); }
+      else { data[q + 2] = 0; if (i > 0 && j > 0 && i < N - 1 && j < N - 1) { if (h[k - 1] > .03 || h[k + 1] > .03 || h[k - N] > .03 || h[k + N] > .03 || h[k - N - 1] > .03 || h[k - N + 1] > .03 || h[k + N - 1] > .03 || h[k + N + 1] > .03) { let s = 0, n = 0; for (let y = -N; y <= N; y += N) for (let x = -1; x < 2; x++) { const m = k + y + x; if (h[m] > .03) { s += b[m] + h[m]; n++; } } e = s / n; } } }
+      data[q] = e; data[q + 1] = foam[k]; data[q + 3] = hk;
     }
-    this.tex.needsUpdate = true;
+    t.needsUpdate = true; this.tex = t; if (both) { const o = this.tx[this.cur ^ 1]; o.image.data.set(data); o.needsUpdate = true; }
   }
 }
 
 const WAVES = /* glsl */`
-uniform vec4 uTsA[4]; uniform vec4 uTsB[4]; uniform float uTime,uSea,uWaveA; uniform vec3 uWind; uniform highp sampler2D tWater;
+uniform vec4 uTsA[4]; uniform vec4 uTsB[4]; uniform float uTime,uSea,uWaveA; uniform vec3 uWind; uniform highp sampler2D tWater,tWasW;uniform float uStepW;
 float farSea(vec2 p){float y=uSea;for(int i=0;i<4;i++){if(uTsA[i].w==0.)continue;float x=(dot(p,uTsA[i].xy)-uTsA[i].z)/uTsB[i].x;float e=-uTsB[i].z*exp(-(x-2.4)*(x-2.4)/1.7),a=1.;
  for(int k=0;k<6;k++){if(float(k)>=uTsB[i].y)break;float q=x+float(k)*3.4;e+=a*exp(-q*q);a*=.62;}y+=e*uTsA[i].w;}return y;}
 vec4 wTex(vec2 p){vec2 g=clamp((p/${DOM}.+.5)*${SN}.-.5,0.,${SN - 1.01});ivec2 i=ivec2(g);vec2 f=fract(g);
- return mix(mix(texelFetch(tWater,i,0),texelFetch(tWater,i+ivec2(1,0),0),f.x),mix(texelFetch(tWater,i+ivec2(0,1),0),texelFetch(tWater,i+ivec2(1,1),0),f.x),f.y);}
+ vec4 a=mix(mix(texelFetch(tWater,i,0),texelFetch(tWater,i+ivec2(1,0),0),f.x),mix(texelFetch(tWater,i+ivec2(0,1),0),texelFetch(tWater,i+ivec2(1,1),0),f.x),f.y);if(uStepW<.99){vec4 b=mix(mix(texelFetch(tWasW,i,0),texelFetch(tWasW,i+ivec2(1,0),0),f.x),mix(texelFetch(tWasW,i+ivec2(0,1),0),texelFetch(tWasW,i+ivec2(1,1),0),f.x),f.y);if(b.x>-30.&&a.x>-30.)a=mix(b,a,uStepW);}return a;}
 float inDom(vec2 p){vec2 a=abs(p);return 1.-smoothstep(${HALF - 24}.,${HALF - 9}.,max(a.x,a.y));}`;
 
 const VS = /* glsl */`
@@ -178,21 +188,28 @@ void main(){
 export function waterMesh(water, terrain, tex, U) {
   const M = 400, pos = new Float32Array((M + 1) ** 2 * 3), idx = new Uint32Array(M * M * 6);
   let n = 0; for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { pos[n++] = i / M * 2 - 1; pos[n++] = 0; pos[n++] = j / M * 2 - 1; }
-  n = 0; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const a = j * (M + 1) + i; idx[n++] = a; idx[n++] = a + M + 1; idx[n++] = a + 1; idx[n++] = a + 1; idx[n++] = a + M + 1; idx[n++] = a + M + 2; }
+  const W = 20, Q = M / W, per = Q * Q * 6; n = 0; for (let tj = 0; tj < W; tj++) for (let ti = 0; ti < W; ti++) for (let j = tj * Q; j < (tj + 1) * Q; j++) for (let i = ti * Q; i < (ti + 1) * Q; i++) { const a = j * (M + 1) + i; idx[n++] = a; idx[n++] = a + M + 1; idx[n++] = a + 1; idx[n++] = a + 1; idx[n++] = a + M + 1; idx[n++] = a + M + 2; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const A = [0, 1, 2, 3].map(() => new THREE.Vector4()), B = [0, 1, 2, 3].map(() => new THREE.Vector4(1, 0, 0, 0));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+  const mat = new THREE.ShaderMaterial({
     vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor, // alpha 0 marks a mirror for the reflection pass
     uniforms: {
-      tHeight: { value: terrain.tHeight }, tWater: { value: water.tex }, tRip: { value: tex.ripple }, tSand: { value: tex.sand }, tRock: { value: tex.rock }, tSky: U.tSky,
+      tHeight: { value: terrain.tHeight }, tWater: { value: water.tex }, tWasW: { value: water.tex }, uStepW: { value: 1 }, tRip: { value: tex.ripple }, tSand: { value: tex.sand }, tRock: { value: tex.rock }, tSky: U.tSky,
       uTsA: { value: A }, uTsB: { value: B }, uTime: U.uTime, uSea: { value: 0 }, uWaveA: U.uWaveA, uWind: U.uWind, uSunDir: U.uSunDir, uSunCol: U.uSunCol, uAmb: U.uAmb,
       uFogCol: U.uFogCol, uFogD: U.uFogD, uFreeze: U.uFreeze, uRain: U.uRain, uMark: U.uMark, uMarkC: U.uMarkC, uBloom: U.uBloom, uWindS: { value: 0 }, uWindN: { value: new THREE.Vector2(1, 0) }
     }
-  }));
+  }), m = new THREE.Mesh(g, [mat]);
+  // The sea is cut into 400 patches. Those out of view, and those over dry land, are not drawn at all.
+  const gx = s => { const a = Math.abs(s), t = Math.max(a - .72, 0) / .28; return Math.sign(s) * (Math.min(a / .72, 1) * HALF + t * 300 + t * t * t * 8800); }, box = [], wet = new Uint8Array(W * W).fill(1); for (let k = 0; k < W; k++) box.push([gx(k / W * 2 - 1), gx((k + 1) / W * 2 - 1)]); let seenV = -1, wetV = -1, tick = 0;
+  const dry = () => { const c = v => (v + HALF) / SC; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const [x0, x1] = box[i], [z0, z1] = box[j]; let on = 0; if (x0 < -HALF + 30 || z0 < -HALF + 30 || x1 > HALF - 30 || z1 > HALF - 30) on = 1; else { const a = Math.max(0, Math.floor(c(x0)) - 2), b = Math.min(N - 1, Math.ceil(c(x1)) + 2), e = Math.max(0, Math.floor(c(z0)) - 2), f = Math.min(N - 1, Math.ceil(c(z1)) + 2); for (let y = e; y <= f && !on; y++) for (let x = a; x <= b; x++) if (water.h[y * N + x] > .03) { on = 1; break; } } if (wet[j * W + i] !== on) { wet[j * W + i] = on; seenV = -1; } } };
+  const cull = () => {
+    if (tick++ % 10 === 0 && (water.active || wetV !== water.bedVersion || tick < 40)) { wetV = water.bedVersion; dry(); } if (seenV === view.v) return; seenV = view.v; g.clearGroups(); let from = -1; const end = k => { if (from >= 0) g.addGroup(from * per, (k - from) * per, 0); from = -1; };
+    const P = view.p; for (let k = 0; k < W * W; k++) { const [x0, x1] = box[k % W], [z0, z1] = box[k / W | 0]; let on = wet[k]; if (on) for (let q = 0; q < 16; q += 4) if (P[q] * (P[q] > 0 ? x1 : x0) + P[q + 1] * (P[q + 1] > 0 ? 260 : -70) + P[q + 2] * (P[q + 2] > 0 ? z1 : z0) + P[q + 3] < 0) { on = 0; break; } if (on && from < 0) from = k; else if (!on) end(k); if (k % W === W - 1) end(k + 1); } m.visible = g.groups.length > 0;
+  };
   m.frustumCulled = false; m.renderOrder = 1;
   m.userData.sync = () => {
-    m.material.uniforms.uSea.value = water.level; const wv = U.uWind.value, ws = Math.hypot(wv.x, wv.z) || 1; m.material.uniforms.uWindS.value = ws; m.material.uniforms.uWindN.value.set(wv.x / ws, wv.z / ws);
-    for (let i = 0; i < 4; i++) { const w = water.waves[i]; if (w) { A[i].set(w.dx, w.dz, w.s, w.A); B[i].set(w.w, w.n, w.tr, 0); } else A[i].w = 0; }
+    cull(); mat.uniforms.tWater.value = water.tex; mat.uniforms.tWasW.value = water.tx[water.cur ^ 1]; mat.uniforms.uStepW.value = water.blend; mat.uniforms.uSea.value = water.level; const wv = U.uWind.value, ws = Math.hypot(wv.x, wv.z) || 1; mat.uniforms.uWindS.value = ws; mat.uniforms.uWindN.value.set(wv.x / ws, wv.z / ws);
+    const lag = 20.6 * water.sd * (water.half ? 1 : 1 - water.blend); for (let i = 0; i < 4; i++) { const w = water.waves[i]; if (w) { A[i].set(w.dx, w.dz, w.s - lag, w.A); B[i].set(w.w, w.n, w.tr, 0); } else A[i].w = 0; }
   };
   return m;
 }

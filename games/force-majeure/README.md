@@ -14,6 +14,8 @@ Places: Port Halvard (volcanic island), Cutler Flats (Great Plains farm town), S
 
 The game opens in a window a little bigger than a third of the screen to go easy on the graphics card. Click outside it, or press F, to fill the browser.
 
+**Keep play smooth** (in Settings, on by default) watches how long the graphics card takes. In busy moments the scene is drawn a little smaller and enlarged with its edges kept sharp. Turn it off to always draw at full size.
+
 It needs a web server (GitHub Pages works) and WebGL 2. Nothing is downloaded from other sites.
 
 | File | What it does |
@@ -26,6 +28,7 @@ It needs a web server (GitHub Pages works) and WebGL 2. Nothing is downloaded fr
 | `js/water.js` | Floods and tsunamis, and the sea |
 | `js/spread.js` | Fire, lava, mud, snow and rock |
 | `js/terrain.js`, `js/flora.js`, `js/sky.js` | The land, its trees and its weather |
+| `js/cull.js` | Leaves out what cannot be seen, and draws far-away things more simply |
 | `js/post.js` | Funnels, ash columns, light and film look |
 | `js/modes.js` | Survive and Challenges |
 | `js/audio.js` | Every sound, for the speakers and for films |

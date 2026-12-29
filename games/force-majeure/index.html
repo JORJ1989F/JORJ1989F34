@@ -159,6 +159,7 @@ body.clean #hud{display:none}
 <div class="modal" id="settings" hidden><div role="dialog" aria-label="Settings"><div class="h"><h2>Settings</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
   <div class="set"><label for="sWin">Window<small>Smaller is lighter on the graphics card.</small></label><select id="sWin"><option value="third">One third of the screen</option><option value="cozy">A bit bigger than a third</option><option value="half">Half</option><option value="two">Two thirds</option><option value="full">Fill the browser</option></select>
   <label for="sRes">Resolution<small>Auto fits the window and eases off if things slow down.</small></label><select id="sRes"><option value="auto">Auto</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K, 2160p</option></select>
+  <label for="sEven">Keep play smooth<small>In busy moments the scene is drawn a little smaller, then enlarged with its edges kept sharp.</small></label><select id="sEven"><option value="1">On</option><option value="0">Off, always full size</option></select>
   <label for="sDet">Detail<small>Shadows, trees, cloud and shading quality.</small></label><select id="sDet"><option value="0">Fast</option><option value="1">High</option><option value="2">Ultra</option></select>
   <label for="sFps">Frame rate<small>Menus always run at 30 or less.</small></label><select id="sFps"><option value="30">30</option><option value="60">60</option><option value="0">No limit</option></select>
   <label for="sVol">Sound</label><input id="sVol" type="range" min="0" max="1" step=".05"><label for="sShake">Camera shake</label><input id="sShake" type="range" min="0" max="1" step=".05">
@@ -232,6 +233,6 @@ body.filming #wBar,body.filming #toast{display:none}body.filming canvas{cursor:d
 <button id="show" hidden>Show controls</button>
 <div id="toast" role="status"></div>
 <script type="module" src="./js/main.js"></script>
-<script src="../shared/stamp.js" data-updated="2026-12-29 16:57 ET" defer></script>
+<script src="../shared/stamp.js" data-updated="2026-12-29 18:10 ET" defer></script>
 </body>
 </html>

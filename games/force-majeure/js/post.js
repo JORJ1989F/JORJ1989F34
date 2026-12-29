@@ -103,11 +103,24 @@ void main(){vec2 q=u;float fogT=1.;
  c=mix(c,vec3(.42,.02,.0),uHurt*smoothstep(.25,.75,length(k*vec2(1.15,1.)))*.85);c=mix(c,vec3(1.,.98,.94),uWhite);float g=h2(u*uRes+fract(uTime)*91.)-.5;c+=g*.016*(1.-.7*dot(c,vec3(.33)));gl_FragColor=vec4(clamp(c,0.,1.)*(1.-uFade),1.);}`,
       { ...S, ...light, ...this.cloudU(U), tSky: U.tSky, tA: T(this.main.texture), tV: T(this.vol.texture), tO: T(this.ao2.texture), tB: T(this.bu[0].texture), tR: T(this.ssr.texture), tY: T(this.ray.texture), tE: T(), uOn: { value: new THREE.Vector4(1, 0, 1, 1) }, uAsp: T(1), uExp: T(1), uRainL: T(0), uHurt: T(0), uFade: T(0), uWhite: T(0), uRainV: T(0), uSnowV: T(0), uSlant: T(0), uDarkS: T(0), uHz: T(0), uCSh: T(0), uNt: T(0), uCrisp: T(.55), uRes: V2(), uVp: V2(), uShockP: { value: new THREE.Vector4() } });
     this.mFin.uniforms.tN3 = T(tex.noise3);
+    // When the picture is drawn smaller than the screen, this pass enlarges it along its edges instead of blurring across them,
+    // then puts back a little bite. The filter shape is after AMD's FSR 1.
+    this.ldr = rt(B8); this.mBig = m(`varying vec2 u;uniform sampler2D tA;uniform vec2 uI;uniform float uK;
+ivec2 L;vec3 F(ivec2 p){return texelFetch(tA,clamp(p,ivec2(0),L),0).rgb;}float Y(vec3 c){return dot(c,vec3(.3,.59,.11));}
+vec2 dr,st;vec4 S;void tap(vec3 c,vec2 o){vec2 v=vec2(dot(o,dr),dot(o,vec2(-dr.y,dr.x)))*st;float r=min(dot(v,v),4.),a=.4*r-1.,b=.25*r-1.,w=(1.5625*a*a-.5625)*b*b;S+=vec4(c,1.)*w;}
+void main(){L=ivec2(uI)-1;vec2 P=u*uI-.5,b0=floor(P),t=P-b0;ivec2 i=ivec2(b0);
+ vec3 f=F(i),g=F(i+ivec2(1,0)),j=F(i+ivec2(0,1)),k=F(i+ivec2(1,1)),b=F(i+ivec2(0,-1)),c=F(i+ivec2(1,-1)),e=F(i+ivec2(-1,0)),h=F(i+ivec2(2,0)),m=F(i+ivec2(-1,1)),l=F(i+ivec2(2,1)),n=F(i+ivec2(0,2)),o=F(i+ivec2(1,2));
+ float yf=Y(f),yg=Y(g),yj=Y(j),yk=Y(k),yb=Y(b),yc=Y(c),ye=Y(e),yh=Y(h),ym=Y(m),yl=Y(l),yn=Y(n),yo=Y(o);
+ vec2 d=mix(mix(vec2(yg-ye,yj-yb),vec2(yh-yf,yk-yc),t.x),mix(vec2(yk-ym,yn-yf),vec2(yl-yj,yo-yg),t.x),t.y);float s=length(d),hi=max(max(yf,yg),max(yj,yk)),lo=min(min(yf,yg),min(yj,yk));
+ dr=s>.004?d/s:vec2(1.,0.);float ed=clamp((hi-lo)/(hi+.04)*1.6,0.,1.);ed*=ed;st=vec2(mix(1.,1.18,ed),mix(1.,.62,ed));S=vec4(0.);
+ tap(f,-t);tap(g,vec2(1.,0.)-t);tap(j,vec2(0.,1.)-t);tap(k,vec2(1.,1.)-t);tap(b,vec2(0.,-1.)-t);tap(c,vec2(1.,-1.)-t);tap(e,vec2(-1.,0.)-t);tap(h,vec2(2.,0.)-t);tap(m,vec2(-1.,1.)-t);tap(l,vec2(2.,1.)-t);tap(n,vec2(0.,2.)-t);tap(o,vec2(1.,2.)-t);
+ vec3 mn=min(min(f,g),min(j,k)),mx=max(max(f,g),max(j,k)),q=S.rgb/S.w,av=mix(mix(f,g,t.x),mix(j,k,t.x),t.y);q+=(q-av)*uK;vec3 pd=(mx-mn)*.08;gl_FragColor=vec4(clamp(q,mn-pd,mx+pd),1.);}`, { tA: T(this.ldr.texture), uI: V2(), uK: T(.6) });
     this.opt = { ao: true, bloom: true, ssr: true, rays: true, volScale: .5, steps: 40 }; this._v = new THREE.Vector3();
   }
   cloudU(U) { return { uCover: U.uCover, uWd: U.uWd, uCType: U.uCType, uCDk: U.uCDk }; }
   // w,h is the inner picture. The canvas may be larger or smaller; the last pass stretches to fit.
-  size(w, h, samples) {
+  size(w, h, samples, cw = w) {
+    const big = cw > w * 1.03; if (big !== this.big || big && (w !== this.w || h !== this.h)) { this.big = big; this.ldr.setSize(big ? w : 4, big ? h : 4); this.mBig.uniforms.uI.value.set(w, h); }
     if (samples !== undefined && samples !== this.main.samples) { this.main.samples = samples; this.main.dispose(); } if (w === this.w && h === this.h && samples === this.sm && this.vs === this.opt.volScale) return; this.w = w; this.h = h; this.sm = samples; this.vs = this.opt.volScale;
     this.main.setSize(w, h); const a = Math.ceil(w / 2), b = Math.ceil(h / 2); for (const t of [this.ao, this.ao2, this.ssr]) t.setSize(a, b); this.ray.setSize(Math.ceil(w / 4), Math.ceil(h / 4)); this.vol.setSize(Math.ceil(w * this.opt.volScale), Math.ceil(h * this.opt.volScale));
     let x = w, y = h; this.bl.forEach((t, i) => { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); t.setSize(x, y); if (i < 5) this.bu[i].setSize(x, y); }); this.mFin.uniforms.uAsp.value = w / h; this.mFin.uniforms.uRes.value.set(w, h); this.mFin.uniforms.uVp.value.set(1 / this.vol.width, 1 / this.vol.height);
@@ -121,6 +134,6 @@ void main(){vec2 q=u;float fogT=1.;
     const p = this._v.copy(U.uSunDir.value).multiplyScalar(5000).add(cam.position).project(cam), vis = o.rays && p.z < 1 && Math.abs(p.x) < 1.7 && Math.abs(p.y) < 1.7 ? 1 : 0, low = Math.max(0, 1 - Math.max(0, U.uSunDir.value.y) * 1.35); this.mRay.uniforms.uS.value.set(p.x * .5 + .5, p.y * .5 + .5, vis * (.10 + .30 * low) * (1 - U.uCDk.value) * (1 - U.uNight.value * .7)); this.mRay.uniforms.uAsp.value = this.w / this.h; this.pass(this.mRay, this.ray);
     const e = this.ei ^ 1; this.mEye.uniforms.tP.value = this.eye[this.ei].texture; this.mEye.uniforms.k.value = this.fresh > 0 ? 1 : 1 - Math.exp(-dt * 1.5); if (this.fresh > 0) this.fresh--; this.pass(this.mEye, this.eye[e]); this.ei = e; F.tE.value = this.eye[e].texture;
     F.uOn.value.z = o.bloom ? 1 : 0; if (o.bloom) { let src = this.main.texture, w = this.w, h = this.h; const d = this.mDown.uniforms; this.bl.forEach((t, i) => { d.tA.value = src; d.px.value.set(1 / w, 1 / h); d.k.value = i ? 0 : .85; this.pass(this.mDown, t); src = t.texture; w = t.width; h = t.height; }); const q = this.mUp.uniforms; let lo = this.bl[5]; for (let i = 4; i >= 0; i--) { q.tA.value = this.bl[i].texture; q.tB.value = lo.texture; q.px.value.set(1 / lo.width, 1 / lo.height); this.pass(this.mUp, this.bu[i]); lo = this.bu[i]; } }
-    this.pass(this.mFin, null);
+    if (this.big) { this.pass(this.mFin, this.ldr); this.pass(this.mBig, null); } else this.pass(this.mFin, null);
   }
 }
