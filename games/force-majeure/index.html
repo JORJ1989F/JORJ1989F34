@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Force Majeure</title>
+<meta name="claude:search" content="Force Majeure is a 3D natural disaster simulator game that runs in the browser at up to 4K. Pick any of 500 disasters from a searchable field guide, from tornadoes and tsunamis to volcanoes, wildfires, avalanches and asteroids, and set them off on a detailed island town whose buildings, trees, cars and water react. It also has a survival mode on foot, ten challenges, photo capture, and a realistic dark, cinematic look. Other names: disaster sandbox, city destruction game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="Produced by Jack Orville Rose Jr">
+<meta name="description" content="A 4K natural disaster simulator with 500 disasters. Produced by Jack Orville Rose Jr.">
+<!-- Produced by Jack Orville Rose Jr. -->
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
+<style>
+@font-face{font-family:Overpass;font-weight:400;font-display:swap;src:url(./fonts/overpass-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Overpass;font-weight:600;font-display:swap;src:url(./fonts/overpass-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Overpass;font-weight:700;font-display:swap;src:url(./fonts/overpass-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Overpass;font-weight:900;font-display:swap;src:url(./fonts/overpass-latin-900-normal.woff2) format('woff2')}
+:root{color-scheme:dark;--flag:#d62a1e;--flag2:#a81b12;--ink:#0f1214;--ink2:#1b2024;--line:#343b41;--sign:#f7f6f2;--dim:#b3bac0;--evac:#1259b5;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0f1214;overflow:hidden}
+body{color:var(--sign);font:16px/1.45 Overpass,"Highway Gothic",Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;border-radius:4px;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+[hidden]{display:none!important}
+.plate{background:rgba(15,18,20,.90);border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+svg.ic{width:1em;height:1em;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="The island. Click or tap to place a disaster."></canvas>
+
+<style>
+#load{position:fixed;inset:0;z-index:50;background:#0f1214;display:grid;align-content:end;padding:0 calc(6vw + var(--sr)) calc(9vh + var(--sb)) calc(6vw + var(--sl));transition:opacity .9s}
+#load b{font-weight:900;font-size:clamp(40px,8vw,104px);line-height:.95;letter-spacing:-.035em}
+#load .bar{height:6px;background:var(--ink2);margin-top:26px;max-width:520px;border-radius:3px;overflow:hidden}#load .bar i{display:block;height:100%;width:3%;background:var(--flag);transition:width .3s}
+#load p{margin:12px 0 0;color:var(--dim)}
+</style>
+<div id="load"><b>Force Majeure</b><div class="bar"><i id="lb"></i></div><p id="lt">Loading the island</p></div>
+
+<style>
+#title{position:fixed;inset:0;z-index:20;display:grid;align-content:end;padding:calc(20px + var(--st)) calc(6vw + var(--sr)) calc(7vh + var(--sb)) calc(6vw + var(--sl));background:linear-gradient(to top,rgba(9,11,13,.74),rgba(9,11,13,.14) 50%,rgba(9,11,13,0) 72%)}
+#title h1{margin:0;display:flex;align-items:flex-end;gap:.22em;font-weight:900;font-size:clamp(46px,10vw,150px);line-height:.86;letter-spacing:-.045em;text-wrap:balance}
+#title h1 svg{width:.56em;height:.95em;flex:none;margin-bottom:.02em}
+#title .sub{margin:20px 0 26px;font-size:clamp(17px,1.7vw,23px);font-weight:600;max-width:34em}
+#title nav{display:flex;flex-wrap:wrap;gap:10px}
+#title nav button{min-height:56px;padding:6px 26px 2px;font-weight:900;font-size:20px;background:var(--sign);color:var(--ink);transition:transform .15s,background .15s}
+#title nav button:first-child{background:var(--flag);color:#fff}#title nav button:hover{transform:translateY(-2px)}#title nav button:first-child:hover{background:#ea3a2d}
+#title footer{margin-top:26px;display:flex;flex-wrap:wrap;gap:6px 26px;color:#d3d8dc;font-size:14px;align-items:center}
+#title footer button{min-height:44px;text-decoration:underline;text-underline-offset:4px;padding:0}
+#share{position:fixed;top:calc(12px + var(--st));right:calc(14px + var(--sr));z-index:21}
+@media(max-width:600px){#title nav button{flex:1 1 40%;padding-inline:10px;font-size:18px}#title nav button:first-child{flex-basis:100%}}
+@media(max-height:460px){#title .sub{margin:10px 0 12px}#title footer{margin-top:6px}#title{padding-bottom:10px}#title h1{font-size:clamp(38px,15vh,70px)}}
+</style>
+<section id="title" hidden>
+  <h1><svg viewBox="0 0 56 95" aria-hidden="true"><path d="M4 0v95" stroke="#f7f6f2" stroke-width="5"/><path d="M8 3h46v40H8z" fill="#d62a1e"/><path d="M22 14h18v18H22z" fill="#0f1214"/><path d="M8 48h46v40H8z" fill="#d62a1e"/><path d="M22 59h18v18H22z" fill="#0f1214"/></svg><span>Force Majeure</span></h1>
+  <p class="sub">500 natural disasters, one island town. Set them off, or try to live through them.</p>
+  <nav><button id="mSand">Unleash</button><button id="mSurv">Survive</button><button id="mChal">Challenges</button><button id="mGuide">Field guide</button></nav>
+  <footer><span>Produced by Jack Orville Rose Jr.</span><span id="best"></span><button id="mSet">Settings</button><button id="mHelp">Controls</button></footer>
+</section>
+<span id="share"></span>
+
+<style>
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}
+#hud>*{pointer-events:auto;position:absolute}
+#stat{left:calc(14px + var(--sl));top:calc(12px + var(--st));width:262px;padding:13px 15px 12px}
+#stat .big{font-weight:900;font-size:33px;line-height:1;letter-spacing:-.02em}#stat .lab{font-size:14px;color:var(--dim);margin-top:1px}
+#stat dl{display:grid;grid-template-columns:1fr auto;gap:1px 10px;margin:9px 0 10px;font-size:14px}#stat dt{color:var(--dim)}#stat dd{margin:0;font-weight:700}
+#seis{display:block;width:100%;height:46px;background:#f3efe2;border-radius:3px}
+#tools{right:calc(14px + var(--sr));top:calc(12px + var(--st));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+#tools button{width:44px;height:44px;display:grid;place-items:center;font-size:21px;background:rgba(15,18,20,.90)}#tools button:hover{background:#2a3137}#tools button[aria-pressed=true]{background:var(--sign);color:var(--ink)}
+#tools .t{width:auto;padding:3px 13px 0;font-size:15px;font-weight:700}
+#res{right:calc(14px + var(--sr));top:calc(64px + var(--st));font-size:13px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none!important}
+#dock{left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);width:min(880px,calc(100vw - 28px));padding:12px 14px}
+#dock .row{display:flex;gap:12px;align-items:center}
+#dock .flag{width:58px;height:58px;flex:none;border-radius:4px}
+.flag{background:var(--flag);display:grid;place-items:center;position:relative}.flag i{position:absolute;inset:17%;background:var(--ink);border-radius:2px;display:grid;place-items:center;color:#fff}.flag svg{width:74%;height:74%;stroke-width:1.9}
+#dn{font-weight:900;font-size:25px;line-height:1.08;letter-spacing:-.02em}#df{font-size:14.5px;color:#d3d8dc;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#dock .id{flex:1}
+#go{min-height:52px;padding:5px 24px 1px;background:var(--flag);font-weight:900;font-size:19px;flex:none}#go:hover{background:#ea3a2d}#go:active{transform:translateY(1px)}
+#dock .row2{display:flex;gap:8px;margin-top:11px;align-items:stretch}
+#pow{display:flex;background:var(--ink2);border-radius:4px;flex:none}#pow button{min-height:44px;padding:4px 12px 0;font-size:15px;font-weight:600;color:var(--dim)}#pow button[aria-checked=true]{background:var(--sign);color:var(--ink);font-weight:700}
+#dock .alt{min-height:44px;padding:4px 14px 0;background:var(--ink2);font-weight:700;font-size:15px;white-space:nowrap}#dock .alt:hover{background:#2c343a}
+#quick{display:flex;gap:6px;flex:1;justify-content:flex-end;overflow:hidden}#quick button{width:44px;height:44px;flex:none}#quick button:hover .flag{background:#ea3a2d}#quick .flag{width:100%;height:100%;border-radius:4px}#quick .flag i{inset:14%}
+#steer{left:50%;transform:translateX(-50%);bottom:calc(172px + var(--sb));min-height:44px;padding:5px 18px 1px;font-weight:700;background:rgba(15,18,20,.90)}#steer[aria-pressed=true]{background:#ffd34d;color:#0f1214}
+#goal{left:50%;top:calc(12px + var(--st));transform:translateX(-50%);padding:11px 18px;width:min(400px,46vw)}#goal b{font-weight:900;font-size:18px;display:block;line-height:1.2}#goal .bar{height:8px;background:var(--ink2);border-radius:4px;margin:7px 0 6px;overflow:hidden}#goal .bar i{display:block;height:100%;background:var(--flag);width:0}#goal small{font-size:14px;color:#d3d8dc}
+body.clean #hud{display:none}
+@media(max-width:760px){#stat{width:156px;padding:9px 11px}#stat .big{font-size:21px}#stat dl{display:none}#stat #seis{margin-top:7px;height:30px}#tools{max-width:196px}#res{display:none}
+ #dock{padding:10px;width:calc(100vw - 16px);bottom:calc(8px + var(--sb))}#dock .flag{width:44px;height:44px}#dn{font-size:19px}#df{font-size:13.5px;-webkit-line-clamp:1}#go{padding-inline:15px;font-size:17px;min-height:48px}#quick{display:none}#pow{flex:1 1 100%}#pow button{flex:1;padding-inline:3px;font-size:13.5px}#dock .alt{padding-inline:10px;font-size:14px}#dock .row2{flex-wrap:wrap}#dock .alt{flex:1}#steer{bottom:calc(192px + var(--sb))}#goal{top:calc(166px + var(--st));width:calc(100vw - 28px)}}
+@media(max-height:480px){#df,#stat dl,#seis{display:none!important}#dock .row2{margin-top:6px}#dock{padding:7px 10px}#steer{bottom:132px}}
+</style>
+<div id="hud" hidden>
+  <div id="stat" class="plate"><div class="big num" id="sv">$0</div><div class="lab">in damage</div><dl class="num"><dt>Buildings destroyed</dt><dd id="sb">0</dd><dt>Trees lost</dt><dd id="st">0</dd><dt>Cars wrecked</dt><dd id="sc">0</dd><dt>Power on</dt><dd id="sp">100%</dd></dl><canvas id="seis" width="464" height="92" aria-label="Live ground-shaking trace"></canvas></div>
+  <div id="goal" class="plate" hidden><b id="gn"></b><div class="bar"><i id="gb"></i></div><small id="gt"></small></div>
+  <div id="tools">
+    <button class="t num" id="tHour" title="Time of day (T)">17:36</button><button class="t" id="tSpeed" title="Speed (P)">1&times;</button>
+    <button id="tCam" title="Follow the action (C)" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4"/></svg></button>
+    <button id="tPhoto" title="Take a 4K photo (K)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+    <button id="tReset" title="Rebuild the island (R)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg></button>
+    <button id="tHide" title="Hide the controls (H)"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM4 4l16 16"/></svg></button>
+    <button id="tSet" title="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    <button id="tMenu" title="Main menu (Esc)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg></button>
+  </div>
+  <div id="res" class="num"></div>
+  <button id="steer" hidden aria-pressed="false">Steer the tornado</button>
+  <div id="dock" class="plate">
+    <div class="row"><div class="flag" id="dfl"><i></i></div><div class="id"><div id="dn"></div><div id="df"></div></div><button id="go">Unleash</button></div>
+    <div class="row2"><div id="pow" role="radiogroup" aria-label="Power"></div><button class="alt" id="all">All 500</button><button class="alt" id="rand">Surprise me</button><div id="quick" aria-label="Recent and favorite disasters"></div></div>
+  </div>
+</div>
+
+<style>
+#guide{position:fixed;z-index:30;top:0;bottom:0;left:0;width:min(560px,100vw);background:var(--ink);display:grid;grid-template-rows:auto auto 1fr;padding:calc(18px + var(--st)) 0 0 var(--sl);box-shadow:0 0 60px rgba(0,0,0,.6)}
+#guide header{padding:0 20px 12px}#guide .h{display:flex;align-items:center;justify-content:space-between}#guide h2{margin:0;font-weight:900;font-size:33px;line-height:1.05;letter-spacing:-.03em}
+.x{width:44px;height:44px;font-size:22px;display:grid;place-items:center;background:var(--ink2);flex:none}
+#guide .sum{color:var(--dim);margin:2px 0 12px;font-size:15px}
+#q{width:100%;min-height:48px;padding:4px 14px 0;font-size:17px;background:var(--sign);color:var(--ink);border:0;border-radius:4px;color-scheme:light}#q::placeholder{color:#5b646b}
+#cats{display:flex;gap:6px;overflow-x:auto;padding:0 20px 12px;scrollbar-width:none;touch-action:pan-x}#cats button{flex:none;min-height:44px;padding:4px 13px 0;font-size:15px;font-weight:600;background:var(--ink2)}#cats button[aria-pressed=true]{background:var(--flag)}
+#list{overflow-y:auto;padding:0 12px calc(20px + var(--sb));touch-action:pan-y;overscroll-behavior:contain}
+.d{display:grid;grid-template-columns:46px 1fr 44px;gap:13px;align-items:center;width:100%;padding:8px;border-radius:5px;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 66px}
+.d:hover{background:var(--ink2)}.d[aria-current=true]{background:#2a3137}.d .flag{width:46px;height:46px;border-radius:4px}.d b{display:block;font-weight:700;font-size:17px;line-height:1.2}.d small{display:block;color:var(--dim);font-size:14px;line-height:1.3;margin-top:2px}.d .seen{color:#7fd08a;font-weight:600}
+.d .main{text-align:left;padding:2px 0}.fav{width:44px;height:44px;display:grid;place-items:center;font-size:21px;color:var(--dim)}.fav[aria-pressed=true] svg{fill:#ffd34d;color:#ffd34d}
+#none{padding:24px 12px;color:var(--dim)}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(8,10,12,.62);display:grid;place-items:center;padding:16px;overflow:auto}
+.modal>div{background:var(--ink);border-radius:8px;width:min(620px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 24px 24px;touch-action:pan-y}.modal .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modal h2{margin:0;font-weight:900;font-size:32px;letter-spacing:-.03em;line-height:1.05}
+.set{display:grid;grid-template-columns:1fr auto;gap:12px 18px;align-items:center;font-size:16px}.set small{display:block;color:var(--dim);font-size:14px;line-height:1.35}.set select{min-height:44px;padding:4px 10px 0;background:var(--ink2);border:1px solid var(--line);border-radius:4px}.set input[type=range]{width:170px;accent-color:var(--flag);min-height:44px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;margin:0;font-size:16px}.keys dt{font-weight:700}.keys dd{margin:0;color:#d3d8dc}.modal h3{font-size:18px;margin:18px 0 8px;font-weight:700}
+#cl{display:grid;gap:8px}#cl button{text-align:left;padding:12px 15px 10px;background:var(--ink2);display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center}#cl button:hover{background:#2c343a}#cl b{font-size:18px;font-weight:700}#cl span{color:#d3d8dc;font-size:15px;grid-column:1}#cl em{font-style:normal;grid-row:1/3;grid-column:2;font-weight:700;color:#7fd08a;font-size:15px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.btns button{min-height:50px;padding:5px 22px 1px;font-weight:900;font-size:18px;background:var(--sign);color:var(--ink)}.btns button:first-child{background:var(--flag);color:#fff}
+#res2 p{font-size:18px;margin:0}
+#toast{position:fixed;z-index:35;left:50%;top:22%;transform:translateX(-50%);padding:10px 20px 7px;font-weight:700;font-size:18px;background:var(--sign);color:var(--ink);border-radius:5px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:88vw}#toast.on{opacity:1}
+#show{position:fixed;z-index:12;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));min-height:44px;padding:4px 16px 0;background:rgba(15,18,20,.72);font-weight:700}
+</style>
+<aside id="guide" hidden aria-label="Field guide"><header><div class="h"><h2>Field guide</h2><button class="x" id="gx" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><p class="sum num" id="gs"></p><input id="q" type="search" placeholder="Search 500 disasters" autocomplete="off" aria-label="Search disasters"></header><div id="cats"></div><div id="list"></div></aside>
+<div class="modal" id="settings" hidden><div role="dialog" aria-label="Settings"><div class="h"><h2>Settings</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="set"><label for="sRes">Resolution<small>Auto climbs to 4K when your graphics card keeps up.</small></label><select id="sRes"><option value="auto">Auto, up to 4K</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K, 2160p</option></select>
+  <label for="sDet">Detail<small>Shadows, trees, cloud and shading quality.</small></label><select id="sDet"><option value="0">Fast</option><option value="1">High</option><option value="2">Ultra</option></select>
+  <label for="sVol">Sound</label><input id="sVol" type="range" min="0" max="1" step=".05"><label for="sShake">Camera shake</label><input id="sShake" type="range" min="0" max="1" step=".05">
+  <label for="sHour">Time of day</label><input id="sHour" type="range" min="0" max="23.9" step=".1"></div>
+  <p style="color:var(--dim);font-size:14px;margin:18px 0 0">Force Majeure. Produced by Jack Orville Rose Jr.</p></div></div>
+<div class="modal" id="help" hidden><div role="dialog" aria-label="Controls"><div class="h"><h2>Controls</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <h3 style="margin-top:0">Unleash and Challenges</h3><dl class="keys"><dt>Click or tap</dt><dd>Set off the disaster there</dd><dt>Drag</dt><dd>Turn the view</dd><dt>Right-drag, WASD or two fingers</dt><dd>Move around the island</dd><dt>Wheel or pinch</dt><dd>Zoom</dd><dt>G / X</dt><dd>Field guide / Surprise me</dd><dt>1 to 4</dt><dd>Power</dd><dt>Steer button</dt><dd>Shows up with a tornado. Turn it on, then click where the funnel should go</dd><dt>C, H, K</dt><dd>Follow camera, hide controls, 4K photo</dd><dt>T, P, R</dt><dd>Time of day, speed, rebuild</dd></dl>
+  <h3>Survive</h3><dl class="keys"><dt>WASD and mouse</dt><dd>Run and look. Click the view to capture the mouse</dd><dt>Shift, Space, E</dt><dd>Sprint, jump, use a shelter</dd><dt>Phone</dt><dd>Left thumb runs, right thumb looks</dd><dt>Gamepad</dt><dd>Sticks, A to jump, X to use, right trigger to sprint</dd></dl></div></div>
+<div class="modal" id="chal" hidden><div role="dialog" aria-label="Challenges"><div class="h"><h2>Challenges</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="cl"></div></div></div>
+<div class="modal" id="res2" hidden><div role="dialog" aria-label="Result"><h2 id="rt" style="margin-bottom:10px"></h2><p id="rp"></p><div class="btns"><button id="rAgain">Try again</button><button id="rMenu">Main menu</button></div></div></div>
+
+<style>
+#sv2{position:fixed;inset:0;z-index:11;pointer-events:none}
+#warn{position:absolute;left:50%;top:calc(14px + var(--st));transform:translateX(-50%);background:#ffd34d;color:#0f1214;border-radius:6px;padding:12px 22px 10px;width:min(620px,calc(100vw - 28px));text-align:center}#warn b{display:block;font-weight:900;font-size:clamp(21px,3vw,30px);line-height:1.1;letter-spacing:-.02em}#warn span{font-weight:600;font-size:16px}
+#vit{position:absolute;left:calc(16px + var(--sl));bottom:calc(16px + var(--sb));width:min(300px,44vw)}#vit div{height:14px;background:rgba(15,18,20,.85);border-radius:3px;margin-top:5px;overflow:hidden}#vit i{display:block;height:100%;width:100%;background:#e8463a}#vit .s i{background:#f7f6f2}#vit .o i{background:#4aa3ff}
+#vit p{margin:0;font-weight:700;font-size:15px;text-shadow:0 1px 4px #000}
+#rnd{position:absolute;right:calc(16px + var(--sr));top:calc(14px + var(--st));text-align:right;font-weight:900;font-size:26px;line-height:1.1;text-shadow:0 1px 6px rgba(0,0,0,.8)}#rnd small{display:block;font-size:15px;font-weight:600}
+#use{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);pointer-events:auto;min-height:50px;padding:6px 24px 2px;background:var(--evac);font-weight:700;font-size:18px}
+#arrow{position:absolute;left:50%;top:calc(116px + var(--st));transform:translateX(-50%);text-align:center;font-weight:700;font-size:15px;text-shadow:0 1px 4px #000}#arrow span{display:block}#arrow svg{width:38px;height:38px;margin:0 auto;fill:#fff;stroke:#0f1214;stroke-width:1.2}
+#stick{position:absolute;left:calc(22px + var(--sl));bottom:calc(96px + var(--sb));width:128px;height:128px;border-radius:50%;background:rgba(15,18,20,.42);border:2px solid rgba(255,255,255,.5)}#stick i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:rgba(247,246,242,.85)}
+.tb{position:absolute;pointer-events:auto;right:calc(22px + var(--sr));width:76px;height:76px;border-radius:50%;background:rgba(15,18,20,.62);border:2px solid rgba(255,255,255,.6);font-weight:700;font-size:15px;padding-top:4px}#bJump{bottom:calc(34px + var(--sb))}#bRun{bottom:calc(122px + var(--sb))}#bRun[aria-pressed=true]{background:var(--sign);color:var(--ink)}
+#quit{position:absolute;pointer-events:auto;left:calc(16px + var(--sl));top:calc(14px + var(--st));min-height:44px;padding:4px 16px 0;background:rgba(15,18,20,.85);font-weight:700}
+@media(max-width:600px){#warn{top:calc(66px + var(--st))}#arrow{top:calc(168px + var(--st))}#rnd{font-size:20px}}
+</style>
+<div id="sv2" hidden><button id="quit">Quit</button><div id="warn" role="alert" hidden><b></b><span></span></div><div id="rnd" class="num"></div><div id="arrow" hidden><svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z"/></svg><span></span></div><button id="use" hidden></button><div id="vit"><p id="vp"></p><div aria-label="Health"><i id="vh"></i></div><div class="s" aria-label="Stamina"><i id="vs"></i></div><div class="o" aria-label="Breath" hidden><i id="vo"></i></div></div><div id="stick" hidden><i></i></div><button class="tb" id="bRun" hidden aria-pressed="false">Sprint</button><button class="tb" id="bJump" hidden>Jump</button></div>
+<button id="show" hidden>Show controls</button>
+<div id="toast" role="status"></div>
+<script type="module" src="./js/main.js"></script>
+<script src="../shared/stamp.js" data-updated="2026-12-29 12:25 ET" defer></script>
+</body>
+</html>
