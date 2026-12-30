@@ -99,7 +99,7 @@ function overlay(pos, now) {
 }
 
 /* ---------- the loop: it runs only while something changes, and stops when the picture is finished ---------- */
-let live = false;
+let live = false, easy = 0; document.addEventListener('visibilitychange', () => { last = performance.now(); if (!document.hidden) wake(); });
 function wake() { if (live || !stage || !steps.length || $('build').hidden) return; live = true; last = performance.now(); requestAnimationFrame(tick); }
 const soil = () => { dirty = true; wake(); };
 function go(x, run) { if (flat && run != null) { x = run; run = null; } at = clamp(x, 0, steps.length); target = run ?? null; label(); soil(); }
@@ -120,7 +120,7 @@ function beat(now) {
   if (stage.lost) return moving; const pos = place(at);
   if (!inView) { /* scrolled off the screen: time goes on, but nothing is painted */ if (moving) dirty = true; if (!moving && thumbs.length) thumb(); return moving || thumbs.length > 0; }
   const cm = look(dt, pos); let more = false; if (moving || dirty) { pose(stage, pos, markCanvas); dirty = false; if (!moving) stage.touch(); }
-  if (moving || cm) { stage.draw(true); more = true; /* keep it smooth on slower machines */ slow = slow * .9 + gap * 100; if (gap < .25) { if (slow > 34 && stage.scale > .4) { stage.scale *= .85; slow = 24; } else if (slow < 13 && stage.scale < 1) { stage.scale = Math.min(1, stage.scale * 1.08); slow = 18; } } }
+  if (moving || cm) { stage.draw(true); more = true; /* keep it smooth on slower machines */ /* the time a frame takes, in thousandths of a second, over the last few. Down at once, up again only after two smooth seconds; 20 lets a 60 Hz screen come back up */ slow = slow * .9 + Math.min(gap, .4) * 100; easy++; if (slow > 34 && stage.scale > .4) { stage.scale = Math.max(.4, stage.scale * (gap > .12 ? .6 : .85)); slow = 24; easy = 0; } else if (slow < 20 && easy > 120 && stage.scale < 1) { stage.scale = Math.min(1, stage.scale * 1.08); slow = 24; } }
   else { /* the big picture comes first, then the small ones take turns with it */ more = stage.draw(false); if (thumbs.length && (!more || stage.pass > 3)) thumb(); }
   overlay(pos, now); return more || moving || dirty || thumbs.length > 0;
 }
@@ -153,7 +153,7 @@ function creased(i, s) {
 /* ---------- small pictures of every step ---------- */
 function strip() { $('strip').innerHTML = steps.map((s, i) => `<button data-n="${i}" aria-label="Step ${i + 1}: ${wordsOf(s).say.replace(/["<>&]/g, '')}"><canvas width="264" height="198"></canvas><b>${i + 1}</b></button>`).join('') + `<button data-n="${steps.length}" aria-label="Finished"><canvas width="264" height="198"></canvas></button>`; thumbs = steps.map((_, i) => i).concat(steps.length); }
 function thumb() {
-  if (!small) { try { const c = document.createElement('canvas'); small = new Stage(c, { K: 12, S: 1024, passes: 5, keep: true, restore() { small.ofItem = ''; thumbs = steps.map((_, i) => i).concat(steps.length); wake(); } }); small.resize(264, 198, 1); for (const k of ['W', 'F']) small.image(k, ...stage.src[k]); smallMarks.width = smallMarks.height = 512; } catch { thumbs = []; return; } }
+  if (!small) { try { const c = document.createElement('canvas'); small = new Stage(c, { K: 12, S: 1024, passes: 5, keep: true, restore() { small.ofItem = ''; thumbs = steps.map((_, i) => i).concat(steps.length); wake(); } }); small.resize(264, 198, 1); for (const k of ['W', 'F']) /* the wood may still be on its way, or missing */ if (stage.src[k]) small.image(k, ...stage.src[k]); smallMarks.width = smallMarks.height = 512; } catch { thumbs = []; return; } }
   const cur = thumbs.indexOf(Math.min(steps.length, Math.floor(at))), i = thumbs.splice(cur > 0 ? cur : 0, 1)[0], big = [sheet.pos, sheet.nor, sheet.nc], b = $('strip').children[i]; if (!b || small.lost) return; if (!small.own || small.own.length !== big[0].length) small.own = new Float32Array(big[0].length), small.on = new Float32Array(big[0].length);
   if (small.ofItem !== item.id + paper) { small.ofItem = item.id + paper; small.marked = ''; mesh(small); dress(small, 512); } sheet.pos = small.own; sheet.nor = small.on; const pos = place(Math.min(steps.length, i)), sv = [stage, cam]; pose(small, pos, smallMarks); sheet.pos = big[0]; sheet.nor = big[1];
   stage = small; const w = wanted(pos); stage = sv[0]; Object.assign(small.view, { yaw: w.yaw, pitch: w.pitch, dist: w.dist * .96, at: [w.x, w.y, w.z] }); small.touch(); while (small.draw(false)); const g = b.firstChild.getContext('2d'); g.drawImage(small.cv, 0, 0, 264, 198);
@@ -267,7 +267,7 @@ function ticks() { document.querySelectorAll(`#shelves [data-id="${CSS.escape(it
 let shelfY = 0;
 async function show(id, run) {
   const b = !!id, mine = ++visit; if (b && $('build').hidden) shelfY = scrollY; $('home').hidden = b; $('build').hidden = !b; menu(false);
-  if (!b) { loading++; busy = false; if ($('lesson').classList.contains('big')) big(false); playing = false; target = null; label(); document.title = 'Learn to Fold Beta'; total(hits()); across(); jump(shelfY); return; }
+  if (!b) { loading++; busy = false; if ($('lesson').classList.contains('big')) big(false); try { if (document.fullscreenElement) document.exitFullscreen()?.catch?.(() => { }); } catch { } playing = false; target = null; label(); document.title = 'Learn to Fold Beta'; total(hits()); across(); jump(shelfY); return; }
   cameFrom = null; const m = find(id); document.title = m.name + ', step by step'; $('name').textContent = m.name; if (!stage && !flat) tell('Laying out the paper'); jump(0);
   if (!await load(id) || mine !== visit) return; await table(); if (stage && run && mine === visit && item.id === id && !playing && target === null && at === 0) { playing = true; label(); wake(); }
 }
@@ -304,7 +304,7 @@ let laying = null, flat = false; const table = () => laying || (laying = (async 
   try { stage = new Stage($('view'), { restore() { marksKey = '?'; soil(); } }); } catch (e) { stage = null; flat = true; tell('This browser cannot draw the 3D paper. The words for every step still work. For the picture, try a recent version of Chrome, Edge, Safari or Firefox.'); console.warn(e.message); return; }
   markCanvas.width = markCanvas.height = stage.phone ? 1024 : 2048; stage.image('F', Prints.fibres(stage.phone ? 512 : 1024), { repeat: true }); size(); new ResizeObserver(size).observe($('stage')); new ResizeObserver(() => { if ($('lesson').classList.contains('big')) size(); }).observe($('panel'));
   if ('IntersectionObserver' in window) new IntersectionObserver(E => { const v = E[E.length - 1].isIntersecting; if (v !== inView) { inView = v; soil(); } }).observe($('stage')); lay();
-  const im = new Image(); im.onload = () => { stage.image('W', im, { srgb: true, repeat: true }); if (small) small.image('W', im, { srgb: true, repeat: true }); soil(); }; im.src = fresh('img/oak.webp');
+  const im = new Image(); im.onload = () => { stage.image('W', im, { srgb: true, repeat: true }); if (small) { small.image('W', im, { srgb: true, repeat: true }); thumbs = steps.map((_, i) => i).concat(steps.length); } soil(); }; im.src = fresh('img/oak.webp');
 })());
 const hot = window.claude?.hot; hot?.snapshot?.(() => ($('build').hidden ? { y: scrollY } : { id: item?.id, at })); if (hot?.ready) hot.ready(start); else start(hot?.data);
 }

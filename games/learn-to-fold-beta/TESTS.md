@@ -20,6 +20,16 @@ Every model was folded through every move, every step's words were checked, and 
 | The turn-over arrow fell outside the small step pictures | It is drawn inside |
 | Four shelves with one or two models repeated a bigger shelf | Joined to it |
 
+Found by a second check the same evening:
+
+| Found | Fixed |
+|---|---|
+| After the graphics chip was reset (a phone switching apps) the picture stayed black. Checks 66 and 67 below only counted drawing commands and missed it | The picture comes back, and the check now looks for graphics errors |
+| Step pictures stayed empty when the wood picture was slow or missing | They are drawn without it, and once more when it arrives |
+| Automatic quality never dropped on very slow computers, and never came back up on a 60 Hz screen | It drops at once (0.6 to about 1.5 pictures a second on the test computer) and comes back after two smooth seconds |
+| Stray lines in drawings on the underside of the paper, such as the bulldozer tracks | Drawn like the shelf pictures |
+| Leaving a lesson with the browser's Back button in full screen could leave the screen in full screen | It closes |
+
 Tested in Chrome on a computer without a graphics card. Real phones, Safari and Firefox were not tested.
 
 # Test results, December 28, 2026
