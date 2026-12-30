@@ -226,9 +226,9 @@ const spot = m => { const k = m.kind, i = k === 'plans' || k === 'sheets' ? m.pl
 const picture = m => { const [n, f, cut] = spot(m); return `${cut ? '' : 'class="photo" '}data-s="${cut ? `cut-${f}.webp` : f + '.jpg'}" style="background-position:${n % 10 / 9 * 100}% ${Math.floor(n / 10) / 4 * 100}%"`; };
 const place1 = m => `<button class="m${done.has(m.id) ? ' done' : ''}" data-id="${m.id}" title="${esc(m.name)}${m.kind === 'techs' ? '' : `. ${m.level}, ${m.n} steps`}"><i ${picture(m)}></i><b>${esc(m.name)}</b></button>`;
 const near = 'IntersectionObserver' in window ? new IntersectionObserver(E => { for (const e of E) if (e.isIntersecting) { e.target.style.backgroundImage = `url(${fresh('img/' + e.target.dataset.s)})`; near.unobserve(e.target); } }, { rootMargin: '500px 0px' }) : null;
-function hits() { const w = asked(), l = level, L = ofKind(kind).filter(m => (!l || m.level === l) && fits(m, w)); if (w.length) { /* the word itself in the name first, then as part of a longer word, then anywhere in the description */ const s = new Map(L.map(m => { const n = ` ${Library.plain(m.name)} `; return [m, w.every(q => q.some(v => n.includes(` ${v} `))) ? 0 : w.every(q => q.some(v => n.includes(' ' + v))) ? 1 : w.every(q => q.some(v => n.includes(v))) ? 2 : 3]; })); L.sort((a, b) => s.get(a) - s.get(b)); } return L; }
-/* the words looked for, each also without its plural ending */
-function asked() { return Library.plain($('q').value).split(' ').filter(Boolean).map(q => [q, ...(q.length < 4 || q.endsWith('ss') ? [] : q.endsWith('ies') ? [q.slice(0, -3) + 'y'] : q.endsWith('ves') ? [q.slice(0, -3) + 'f', q.slice(0, -1)] : /(s|x|z|ch|sh)es$/.test(q) ? [q.slice(0, -2), q.slice(0, -1)] : q.endsWith('s') ? [q.slice(0, -1)] : [])]); }
+function hits() { const w = asked(), l = level, L = ofKind(kind).filter(m => (!l || m.level === l) && fits(m, w)); if (w.length) { /* the word itself in the name first, then as part of a longer word, then anywhere in the description */ const s = new Map(L.map(m => { const n = ` ${Library.plain(m.name)} `; return [m, w.every(q => q.some(v => n.includes(` ${v} `))) ? 0 : w.every(q => q.some(v => n.includes(' ' + v))) ? 1 : w.every(q => q.some(v => n.includes(v))) ? 2 : w.every(q => q.some(v => n.includes(v) || m.tags.includes(v))) ? 3 : 4]; })); L.sort((a, b) => s.get(a) - s.get(b)); } return L; }
+/* the words looked for, each also without its plural ending, or as the word the names use */
+function asked() { return Library.plain($('q').value).split(' ').filter(Boolean).map(q => [q, ...(Library.ODD[q] ? [Library.ODD[q]] : q.length < 4 || q.endsWith('ss') ? [] : q.endsWith('ies') ? [q.slice(0, -3) + 'y'] : q.endsWith('ves') ? [q.slice(0, -3) + 'f', q.slice(0, -1)] : /(s|x|z|ch|sh)es$/.test(q) ? [q.slice(0, -2), q.slice(0, -1)] : q.endsWith('s') ? [q.slice(0, -1)] : [])]); }
 const fits = (m, w) => w.every(q => q.some(v => (m.hay || '').includes(v)));
 function fill() {
   const H = hits(), found = $('q').value.trim(), G = new Map(); /* the favorites stand on top, and on their own shelves too */ if (kind === 'all' && !found && !level && LIB.best.length) G.set('Fun for kids', LIB.best.slice()); for (const m of H) { const k = found ? 'Found' : shelfOf(m); G.has(k) ? G.get(k).push(m) : G.set(k, [m]); }
@@ -267,7 +267,11 @@ function ticks() { document.querySelectorAll(`#shelves [data-id="${CSS.escape(it
 let shelfY = 0;
 async function show(id, run) {
   const b = !!id, mine = ++visit; if (b && $('build').hidden) shelfY = scrollY; $('home').hidden = b; $('build').hidden = !b; menu(false);
+<<<<<<< Updated upstream
   if (!b) { loading++; busy = false; if ($('lesson').classList.contains('big')) big(false); try { if (document.fullscreenElement) document.exitFullscreen()?.catch?.(() => { }); } catch { } playing = false; target = null; label(); document.title = 'Learn to Fold Beta'; total(hits()); across(); jump(shelfY); return; }
+=======
+  if (!b) { loading++; busy = false; if ($('lesson').classList.contains('big')) big(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); playing = false; target = null; label(); document.title = 'Learn to Fold Beta'; total(hits()); across(); jump(shelfY); return; }
+>>>>>>> Stashed changes
   cameFrom = null; const m = find(id); document.title = m.name + ', step by step'; $('name').textContent = m.name; if (!stage && !flat) tell('Laying out the paper'); jump(0);
   if (!await load(id) || mine !== visit) return; await table(); if (stage && run && mine === visit && item.id === id && !playing && target === null && at === 0) { playing = true; label(); wake(); }
 }

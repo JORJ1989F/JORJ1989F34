@@ -129,8 +129,10 @@ button:disabled{cursor:default;color:var(--pencil);opacity:.6}
 #need{margin-top:var(--s5)}#need h2{font-size:20px;font-weight:900}#need p{margin-top:var(--s2);max-width:56ch}
 
 /* ---------- the whole screen for the paper, the step along the bottom ---------- */
-#lesson.big{position:fixed;inset:0;z-index:20;display:block;background:var(--oak)}.big #table{position:absolute;inset:0;height:100%}.big #strip,.big #nav,.big #title,.big #sheet,.big #opts,.big #keyfold,.big #facts,.big #key,.big #need{display:none!important}
+#lesson.big{position:fixed;inset:0;z-index:20;display:block;background:var(--oak)}.big #table{position:absolute;inset:0;height:100%}.big #strip,.big #nav #home2,.big #nav .kit,.big #title,.big #sheet,.big #opts,.big #keyfold,.big #facts,.big #key,.big #need{display:none!important}
 .big #panel{position:absolute;left:0;right:0;bottom:0;padding:var(--s3) max(20px,calc((100vw - 1200px)/2)) max(20px,env(safe-area-inset-bottom));background:var(--leaf);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);column-gap:var(--s5);align-items:center}
+/* the way back from a technique stays, at the top left */
+.big #nav{position:fixed;left:max(12px,env(safe-area-inset-left));top:12px;z-index:2;margin:0;padding:0;border:0}.big #back{background:var(--leaf);max-width:calc(100vw - 210px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .big #now{grid-row:1/3;margin:0;padding:0;border:0;min-height:96px;align-content:center}.big #ctl{margin:0}.big #count b{font-size:60px}.big #refs{display:none}
 
 /* ---------- narrower: the table on top, the leaflet under it, the buttons always within reach ---------- */
@@ -152,7 +154,7 @@ button:disabled{cursor:default;color:var(--pencil);opacity:.6}
   :root{--t-say:20px;--t-num:46px;--t-name:22px;--t-body:15.5px}#lesson{grid-template-columns:minmax(0,1fr) clamp(320px,40vw,440px)}#strip button{width:76px}#strip b{line-height:17px;min-width:18px;font-size:12px}
   #panel{padding:4px 16px 0}#title{margin-top:0}#about{display:none}#now{margin-top:6px;padding-top:8px;min-height:140px}#count{width:54px}#say.long{font-size:17px}
   #ctl{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:8px 16px 20px;background:var(--leaf);border-top:1px solid var(--rule)}#ctl button{min-height:46px;padding:0 10px;font-size:15px}#ctl .main{font-size:16px}#play{min-width:80px}#need{padding-bottom:var(--s3)}
-  .row svg{width:18px}.big #panel{padding:8px 16px 18px;grid-template-columns:minmax(0,1fr) minmax(320px,1fr);column-gap:var(--s4)}.big #ctl{position:static;margin:0;padding:0;border:0}.big #count b{font-size:38px}.big #hint{display:none}.big #now{min-height:0}
+  .row svg{width:18px}.big #panel{padding:8px 16px 18px;grid-template-columns:minmax(0,1fr) minmax(320px,1fr);column-gap:var(--s4)}.big #ctl{position:static;margin:0;padding:0;border:0}.big #count b{font-size:38px}.big #hint{margin-top:3px;font-size:14px;line-height:1.3}.big #now{min-height:0;max-height:42svh;overflow:auto}
 }
 /* on narrow phones the credit line takes two rows: keep the buttons above it */
 @media(max-width:430px){#lesson:not(.big) #ctl,.big #panel{padding-bottom:max(34px,env(safe-area-inset-bottom))}#ctl .main{padding-inline:4px}}
