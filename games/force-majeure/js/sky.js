@@ -173,8 +173,9 @@ void main(){vec3 v=normalize(d);int ok=int(uOrbK.x+.5);float R=uOrb.w,on=uOrbK.y
     }
     // The air changes slowly. Clouds are repainted every other frame and blended with the last few, which hides the grain.
     if (Math.abs(this.airH - e) > .25) { this.airH = e; this.draw(this.airM, this.air); this.paints = 0; }
-    if (frame % 2 === 0 || this.paints < 6 || fl > 0) { u.tPrev.value = this.rt[this.cur].texture; this.cur ^= 1; u.uSeed.value = (u.uSeed.value + 1) % 64; u.uBlend.value = this.paints < 1 ? 1 : this.paints < 6 ? 1 / (this.paints + 1) : fl > .02 || this.wasFl ? .7 : .13; this.wasFl = fl > .02; this.paints++; this.draw(this.paint, this.rt[this.cur]); U.tSky.value = this.rt[this.cur].texture; }
-    this.envT += dt; if (this.envT > (frame < 8 ? 0 : 1.6)) {
+    const still = this.still && this.paints >= 8 && fl < .02 && !this.wasFl; // clouds hold still in a very quick film
+    if (!still && (frame % 2 === 0 || this.paints < 6 || fl > 0)) { u.tPrev.value = this.rt[this.cur].texture; this.cur ^= 1; u.uSeed.value = (u.uSeed.value + 1) % 64; u.uBlend.value = this.paints < 1 ? 1 : this.paints < 6 ? 1 / (this.paints + 1) : fl > .02 || this.wasFl ? .7 : .13; this.wasFl = fl > .02; this.paints++; this.draw(this.paint, this.rt[this.cur]); U.tSky.value = this.rt[this.cur].texture; }
+    this.envT += dt; if (this.still ? this.paints === 7 : this.envT > (frame < 8 ? 0 : 1.6)) {
       this.envT = 0; this.env.uniforms.uG.value.fromArray(am).multiplyScalar(.34).addScaledVector(U.uSunCol.value, .030);
       this.draw(this.env, this.eq); this.r.setRenderTarget(null);
       this.envRT = this.pm.fromEquirectangular(this.eq.texture, this.envRT); this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = .85;

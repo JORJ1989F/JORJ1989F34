@@ -4,6 +4,7 @@ Every place, building, disaster, sky, texture and sound is made by the game's ow
 
 three.js 0.170.0    MIT License                 Copyright 2010-2024 Three.js Authors
 mp4-muxer 5.2.2     MIT License                 Copyright (c) 2023 Vanilagy
+Kokoro 82M          Apache License 2.0          Used to record the narrator, voice "Liam". The model itself is not included.
 Overpass            SIL Open Font License 1.1   Copyright 2021 The Overpass Project Authors
 
 MIT License (three.js and mp4-muxer)

@@ -8,7 +8,9 @@ A natural disaster simulator with 600 disasters in six places, 100 of them extin
 - **Survive**: ten rounds on foot. Red shelters keep out wind and debris, blue towers keep you above water.
 - **Challenges**: ten goals with limited launches.
 
-**Export to MP4** films a disaster from start to finish, or as many minutes of a show as you like, in 720p, 1080p or 4K, wide, tall or square, with sound and names. Every frame is finished before the next one starts, so the film is smooth on a slow computer too. **Record live instead** films the game as you play it. Films are made on your own computer; nothing is uploaded. It needs a current Chrome, Edge or Safari.
+**Export to MP4** films a disaster from start to finish, or as many minutes of a show as you like, in 720p, 1080p or 4K, wide, tall or square, with sound and names. One of the choices is **All 600, a short clip of each**: the whole field guide in one narrated film of about 40 minutes. Every frame is finished before the next one starts, so the film is smooth on a slow computer too. **Record live instead** films the game as you play it. Films are made on your own computer; nothing is uploaded. It needs a current Chrome, Edge or Safari.
+
+The **Narrator** says a line about each disaster in Just watch, Watch all and films. Turn it off in Settings.
 
 Places: Port Halvard (volcanic island), Cutler Flats (Great Plains farm town), San Calder (fault-line desert city), Hochstein (alpine village), Marais Bay (low hurricane coast) and Nordvik Sound (arctic harbor). The field guide marks which disasters are common in each.
 
@@ -33,6 +35,7 @@ It needs a web server (GitHub Pages works) and WebGL 2. Nothing is downloaded fr
 | `js/modes.js` | Survive and Challenges |
 | `js/audio.js` | Every sound, for the speakers and for films |
 | `js/film.js` | Writes the MP4 files |
+| `js/voice.js`, `voice/` | The narrator: one recorded line for each disaster |
 
 To add a disaster, add a line to `js/catalog.js`.
 

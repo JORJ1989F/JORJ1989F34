@@ -9,7 +9,7 @@ export class Sound {
   }
   // Puts the whole sound engine together inside one audio context: the speakers, or a stretch of film
   wire(c) {
-    this.c = c; this.out = c.createGain(); this.out.gain.value = this.tape ? (this.vol || .8) : this.vol; const lim = this.lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; this.out.connect(lim).connect(c.destination); this.bed = c.createGain(); this.bed.connect(this.out);
+    this.c = c; this.out = c.createGain(); this.out.gain.value = this.tape ? (this.vol || .8) : this.vol; const lim = this.lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; this.mix = c.createGain(); this.out.connect(lim).connect(this.mix).connect(c.destination); if (this.tape && this.quiet > this.tape.t) { const v = this.vol || .8; this.out.gain.setValueAtTime(v * .36, 0); this.out.gain.setTargetAtTime(v, Math.max(0, this.quiet - this.tape.seg * this.tape.S), .3); } this.bed = c.createGain(); this.bed.connect(this.out);
     if (!this.buf) { const n = c.sampleRate * 4, b = this.buf = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } const br = this.brown = c.createBuffer(1, n, c.sampleRate), d = br.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) { v = (v + (Math.random() * 2 - 1) * .02) / 1.02; d[i] = v * 3.4; } }
     const b = this.buf, br = this.brown, loop = (id, buf, type, f, q) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.setValueAtTime(this.lv[id + 'f'] ?? f, 0); fl.Q.value = q; g.gain.setValueAtTime(this.lv[id + 'g'] ?? 0, 0); s.connect(fl).connect(g).connect(this.bed); s.start(0, rnd(3)); return { f: fl.frequency, g: g.gain }; };
     this.ch = { wind: loop('wind', b, 'bandpass', 380, .8), howl: loop('howl', b, 'bandpass', 720, 7), rain: loop('rain', b, 'highpass', 2600, .3), roar: loop('roar', br, 'lowpass', 420, .4), rumble: loop('rumble', br, 'lowpass', 74, .8), fire: loop('fire', b, 'bandpass', 1300, .5) };
@@ -17,7 +17,7 @@ export class Sound {
   get now() { return this.tape ? this.tape.t - this.tape.seg * this.tape.S : this.c.currentTime; }
   // ---------- sound for films ----------
   // A film is drawn slower or faster than real time, so its sound is worked out in 30-second stretches instead of being played. Each stretch overlaps the next.
-  tapeOn(rate = 48000, S = 30) { this.live = this.c ? { c: this.c, out: this.out, lim: this.lim, bed: this.bed, ch: this.ch, last: this.last, n: this.n } : null; this.live?.c.suspend(); this.tape = { S, rate, seg: -1, t: 0, u: -1, ends: [], carry: null }; this.last = {}; this.lv = {}; this.stretch(); }
+  tapeOn(rate = 48000, S = 30) { this.live = this.c ? { c: this.c, out: this.out, mix: this.mix, lim: this.lim, bed: this.bed, ch: this.ch, last: this.last, n: this.n } : null; this.live?.c.suspend(); this.tape = { S, rate, seg: -1, t: 0, u: -1, ends: [], carry: null }; this.last = {}; this.lv = {}; this.stretch(); }
   stretch() { const q = this.tape; q.seg++; this.wire(new OfflineAudioContext(2, (q.S + 16) * q.rate, q.rate)); if (q.seg) this.bed.gain.setValueCurveAtTime(new Float32Array([0, .38, .71, .92, 1]), 0, .3); }
   get full() { return this.tape.t >= (this.tape.seg + 1) * this.tape.S; }
   // Finishes a stretch and hands back its two channels. With `end`, the film stops there and the sound fades out.
@@ -26,9 +26,12 @@ export class Sound {
     for (let k = 0; k < 2; k++) { const a = buf.getChannelData(k), o = a.slice(0, n), t = a.slice(n), c = q.carry?.[k]; if (c) { for (let i = 0; i < n && i < c.length; i++) o[i] += c[i]; for (let i = n; i < c.length; i++) t[i - n] += c[i]; } if (end !== undefined) { const f = Math.min(n, Math.round(q.rate * .7)); for (let i = 0; i < f; i++) o[n - 1 - i] *= i / f; } for (let i = 0; i < n; i++) o[i] = o[i] > 1 ? 1 : o[i] < -1 ? -1 : o[i]; out.push(o); next.push(t); }
     q.carry = next; if (end === undefined) this.stretch(); return out;
   }
-  tapeOff() { this.tape = null; this.lv = {}; const L = this.live; if (L) { Object.assign(this, L); if (!document.hidden) this.c.resume(); } else { this.c = this.ch = this.out = null; } this.live = null; }
+  tapeOff() { this.tape = null; this.lv = {}; this.said = null; this.quiet = 0; const L = this.live; if (L) { Object.assign(this, L); if (!document.hidden) this.c.resume(); } else { this.c = this.ch = this.out = null; } this.live = null; }
+  // The narrator. Everything else steps back while the voice is talking.
+  speak(buf) { if (!this.c || !buf) return; this.hush(); const c = this.c, t = this.now + .02, s = c.createBufferSource(), v = this.tape ? this.vol || .8 : this.vol, g = this.out.gain, k = c.createGain(); k.gain.value = Math.min(1, v * 1.25); s.buffer = buf; s.connect(k).connect(this.mix); s.start(t); this.said = s; g.cancelScheduledValues(t); g.setTargetAtTime(v * .36, t, .07); g.setTargetAtTime(v, t + buf.duration, .3); this.quiet = (this.tape ? this.tape.t : c.currentTime) + buf.duration; }
+  hush() { if (!this.said) return; try { this.said.stop(this.now); } catch { /* already over */ } this.said = null; if (this.out && !this.tape) { const g = this.out.gain; g.cancelScheduledValues(this.now); g.setTargetAtTime(this.vol, this.now, .2); } }
   // The speakers' sound as a stream, for live recording
-  tap() { this.start(); if (!this.c?.createMediaStreamDestination) return null; const d = this.c.createMediaStreamDestination(); this.lim.connect(d); return { stream: d.stream, off: () => { try { this.lim.disconnect(d); } catch { /* already gone */ } } }; }
+  tap() { this.start(); if (!this.c?.createMediaStreamDestination) return null; const d = this.c.createMediaStreamDestination(); this.mix.connect(d); return { stream: d.stream, off: () => { try { this.mix.disconnect(d); } catch { /* already gone */ } } }; }
   sleep(h) { if (this.c && !this.tape) h ? this.c.suspend() : this.c.resume(); }
   setVol(v) { this.vol = v; if (this.out) this.out.gain.setTargetAtTime(v, this.now, .05); }
   far(x, y, z) { const p = this.cam.position; return Math.hypot(p.x - x, p.y - y, p.z - z); }
