@@ -1,5 +1,9 @@
 # JORJ1989F34
 
+## December 30, 2026: one copy of each game
+
+Force Majeure was removed from this repo because it was a duplicate. The same game is in [JORJ1989F21](https://github.com/JORJ1989F/JORJ1989F21), and the library opens it from there.
+
 **Learn to Fold Beta**: origami you can fold along with, step by step, on realistic paper.
 
 Open `index.html`, or go straight to [`games/learn-to-fold-beta`](games/learn-to-fold-beta). It needs a web server (GitHub Pages works); it does not run from a double-clicked file.
