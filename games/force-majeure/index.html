@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script src="../shared/screen.js" data-game="force-majeure" data-box="own"></script>
 <meta charset="utf-8">
 <title>Force Majeure</title>
 <meta name="claude:search" content="Force Majeure is a 3D natural disaster simulator game that runs in the browser at up to 4K. Pick any of 600 disasters, 100 of them extinction-level events such as moonfall, a black hole or a red giant Sun, from a searchable field guide and set them off in six places where they really happen: a volcanic island city, a Great Plains farm town, a fault-line desert city, an alpine village, a low hurricane coast and an arctic harbor. Buildings, trees, cars and water all react. A Just watch mode plays disasters by itself and cuts between helicopter, rooftop, street, boat, traffic camera and drone views, and Watch all plays every one in order. Films export to MP4 with sound at up to 4K. It also has a survival mode on foot, ten challenges and photo capture. Other names: disaster sandbox, city destruction game, tornado simulator.">
@@ -12,7 +12,7 @@
    Title, menus and gameplay all live inside one box. It starts a little bigger than one third of the screen, and is drawn at the same cost as one third, which keeps the graphics card cool.
    A click outside the box fills the browser; Settings has more sizes. Phones always use the whole screen. */
 (function(){var K='fm.opt',s={};try{s=JSON.parse(localStorage.getItem(K))||{}}catch(e){}if(typeof s!=='object'||Array.isArray(s))s={};
-var coarse=matchMedia('(pointer:coarse)').matches,F={cozy:.44,third:1/3,half:1/2,two:2/3,full:1},R=document.documentElement;
+var coarse=matchMedia('(pointer:coarse)').matches,F={cozy:.5,third:1/3,half:.6,two:2/3,full:1},R=document.documentElement;
 var B=window.Box={x:0,y:0,w:innerWidth,h:innerHeight,coarse:coarse,mode:F[s.win]?s.win:'cozy',
  apply:function(){var W=Math.max(1,innerWidth),H=Math.max(1,innerHeight),f=F[B.mode]||1;
   if(coarse||document.fullscreenElement||f>=1){B.x=B.y=0;B.w=W;B.h=H}
@@ -157,7 +157,7 @@ body.clean #hud{display:none}
 </style>
 <aside id="guide" hidden aria-label="Field guide"><header><div class="h"><h2>Field guide</h2><button class="x" id="gx" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><p class="sum num" id="gs"></p><input id="q" type="search" placeholder="Search 600 disasters" autocomplete="off" aria-label="Search disasters"></header><div id="cats"></div><div id="list"></div></aside>
 <div class="modal" id="settings" hidden><div role="dialog" aria-label="Settings"><div class="h"><h2>Settings</h2><button class="x" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-  <div class="set"><label for="sWin">Window<small>Smaller is lighter on the graphics card.</small></label><select id="sWin"><option value="third">One third of the screen</option><option value="cozy">A bit bigger than a third</option><option value="half">Half</option><option value="two">Two thirds</option><option value="full">Fill the browser</option></select>
+  <div class="set"><label for="sWin">Window<small>Smaller is lighter on the graphics card.</small></label><select id="sWin"><option value="third">One third of the screen</option><option value="cozy">Half of the screen</option><option value="half">A little bigger than half</option><option value="two">Two thirds</option><option value="full">Fill the browser</option></select>
   <label for="sRes">Resolution<small>Auto fits the window and eases off if things slow down.</small></label><select id="sRes"><option value="auto">Auto</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K, 2160p</option></select>
   <label for="sEven">Keep play smooth<small>In busy moments the scene is drawn a little smaller, then enlarged with its edges kept sharp.</small></label><select id="sEven"><option value="1">On</option><option value="0">Off, always full size</option></select>
   <label for="sDet">Detail<small>Shadows, trees, cloud and shading quality.</small></label><select id="sDet"><option value="0">Fast</option><option value="1">High</option><option value="2">Ultra</option></select>
@@ -234,6 +234,6 @@ body.filming #wBar,body.filming #toast{display:none}body.filming canvas{cursor:d
 <button id="show" hidden>Show controls</button>
 <div id="toast" role="status"></div>
 <script type="module" src="./js/main.js"></script>
-<script src="../shared/stamp.js" data-updated="2026-12-29 19:14 ET" defer></script>
+<script src="../shared/stamp.js" data-updated="2026-12-29 20:27 ET" defer></script>
 </body>
 </html>
