@@ -30,6 +30,15 @@ Found by a second check the same evening:
 | Stray lines in drawings on the underside of the paper, such as the bulldozer tracks | Drawn like the shelf pictures |
 | Leaving a lesson with the browser's Back button in full screen could leave the screen in full screen | It closes |
 
+Added later that evening, some of it from the fixes made to the original in F01:
+
+| Found | Fixed |
+|---|---|
+| 30 step notes pointed to techniques that had no lesson | Six new lessons: Scoring, Craft knife cutting, Marking out, Backing with tissue, Reinforcing, Cutting a sheet to size. All 8,672 links lead to a lesson |
+| Box walls jumped to the finished box, and cuts in thick stacks hopped | Both move smoothly |
+| Full screen hid the way back from a technique | It is at the top left |
+| "t-rex", "dino" and "mice" found nothing | They find the dinosaur and the mouse |
+
 Tested in Chrome on a computer without a graphics card. Real phones, Safari and Firefox were not tested.
 
 # Test results, December 28, 2026
