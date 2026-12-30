@@ -20,7 +20,6 @@ Every model was folded through every move, every step's words were checked, and 
 | The turn-over arrow fell outside the small step pictures | It is drawn inside |
 | Four shelves with one or two models repeated a bigger shelf | Joined to it |
 
-<<<<<<< Updated upstream
 Found by a second check the same evening:
 
 | Found | Fixed |
@@ -30,18 +29,6 @@ Found by a second check the same evening:
 | Automatic quality never dropped on very slow computers, and never came back up on a 60 Hz screen | It drops at once (0.6 to about 1.5 pictures a second on the test computer) and comes back after two smooth seconds |
 | Stray lines in drawings on the underside of the paper, such as the bulldozer tracks | Drawn like the shelf pictures |
 | Leaving a lesson with the browser's Back button in full screen could leave the screen in full screen | It closes |
-=======
-Added later that evening, some of it from the fixes made to the original in F01:
-
-| Found | Fixed |
-|---|---|
-| 30 step notes pointed to techniques that had no lesson | Six new lessons: Scoring, Craft knife cutting, Marking out, Backing with tissue, Reinforcing, Cutting a sheet to size. All 8,672 links lead to a lesson |
-| The picture stayed black after the browser reset the graphics | It comes back |
-| Box walls jumped to the finished box, and cuts in thick stacks hopped | Both move smoothly |
-| Browser Back left the browser in full screen | It leaves full screen |
-| Full screen hid the way back from a technique | It is at the top left |
-| "t-rex", "dino" and "mice" found nothing | They find the dinosaur and the mouse |
->>>>>>> Stashed changes
 
 Tested in Chrome on a computer without a graphics card. Real phones, Safari and Firefox were not tested.
 

@@ -5,7 +5,7 @@ The Beta of Learn to Fold (the original is in `JORJ1989F01/games/learn-to-fold`)
 Origami you can fold along with, step by step, on realistic paper. The start page is a bookcase of finished models. Pick one and it opens on an oak table: a dashed line shows where to fold, an arrow shows which way, and then the paper folds itself. Creases from earlier folds stay in the paper.
 
 - Origami models that each fold in their own way: animals, flowers, boxes, hats, letters, ornaments and more
-- 106 techniques, each with its own lesson
+- 100 folding techniques, each with its own lesson
 - 500 paper airplanes, at the bottom of the bookcase
 - Play, back, next, repeat a fold, slow it down, turn the table, full screen, and 2K or 4K drawing
 

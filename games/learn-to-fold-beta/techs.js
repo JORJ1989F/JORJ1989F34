@@ -1,4 +1,4 @@
-/* The techniques, each shown on the table. The words come from the library; the folds are written in the short language of dsl.js:
+/* The 100 techniques, each shown on the table. The words come from the library; the folds are written in the short language of dsl.js:
    number: [frame, folds, paper]. Steps are separated by | and share out the sentences of the "how to do it" text. */
 (function (root) {
 'use strict';
@@ -20,13 +20,7 @@ const T = {
   78: ['d', 'kite; -p R L; r 90 | v .62,0 .5,-.5 .97,0'], 79: ['d', 'fish; -p R L | v 0,-.72 -.2,-.8 B'], 80: ['d', 'tri | v .5,0 .3,.6 R'], 81: ['d', 'triD | f .32,0 .72,-.28 R; f -.32,0 -.72,-.28 L'], 82: ['s', 'twist1 | twist2'], 83: [{ poly: hex }, 'tri1 | tri2'], 84: ['s', 'miura1 | miura2 | miura3'], 85: ['d', 'n .0,1 .0,-1 R 80 1.1 & ; n -.0,1 -.0,-1 L 80 1.1'],
   86: ['d', 'triD; helmet; f -1,-.5 1,-.5 .07,-.8/0; f -1,-.5 1,-.5 -.07,-.8/0 | f -1,-.6 1,-.6 0,-.9/0 | -f -1,-.6 1,-.6 0,-.9'], 87: [{ pieces: [piece(.62, .3, -.14, .12, 0, -.15, .3), piece(.62, .3, .5, -.3, 0, -.15, -.3)] }, 'f -.62,0 -.62,.5 -.8,.24 | w 1.0,-.6 -.72,.84 0'], 88: [{ pieces: [piece(.3, .3, -.4, .25, 0, -.3, .3), piece(.3, .3, .4, .25, 0, .3, .3), piece(.3, .3, 0, -.35, 0, 0, -.3)] }, 'w -.8,.5 .5,-.35 0 & ; w .8,.5 -.5,-.35 0 & ; w 0,-.7 0,.45 45'],
   89: ['s', '~p R L | y 0,-1 0,0; f 0,-.5 .5,-1 .1,-.95/0'], 90: ['s', 'p T B; p R L; a C -1,0 0,-1 | x -.55,-.55 -.12,-1.2 -.6,-1.1 | u 3'], 91: [{ pieces: [piece(.42, .42, -.18, 0, 0, -.25, 0), piece(.42, .42, .42, 0, 0, .25, 0)] }, 'w .84,0 -.82,0 0'], 92: [{ w: 1.5, h: .16 }, 'knot1 | knot2'], 93: [{ w: 1.5, h: .16 }, 'knot1 | knot2 | knot3'], 94: [{ pieces: [...strips(4), ...Array.from({ length: 4 }, (_, i) => piece(.9, .09, .75 + .02 * i, 0, 90, 0, -.42 + i * .1))] }, 'weave'], 95: ['d', 'f -1,.55 1,.55 T'],
-  96: [LET, 'cupH | n 1,-.7 -1,-.7 B 24 .2'], 97: [LET, 'f -1,.8 1,.8 T; f -1,.6 1,.6 0,.75; f -1,.4 1,.4 0,.55'], 98: ['s', 'p T B | o 1:58 x 61'], 99: ['d', 'kite; p R L; r 90; -f -.6,-.2 .5,-.2 0,-.05/1 | o 1:95 x 0 | o 1:150 | o 1:80'], 100: ['s', 'p B T'],
-  101: ['s', 'i line:gray -1 0 -0.88 0; i line:gray 0.88 0 1 0 | i line:silver*2 -1 0 1 0 | ~-p B T; p B T'],
-  102: ['s', 'i line:gray -0.5 -0.4 0.5 -0.4 0.5 0.4 -0.5 0.4 -0.5 -0.4 | hp -.5,-.4 .5,-.4 .5,.4 -.5,.4'],
-  103: ['s', 'i line:gray -0.5 1 -0.5 0.92; i line:gray 0 1 0 0.92; i line:gray 0.5 1 0.5 0.92; i line:gray -0.5 0.33 -0.5 0.25; i line:gray 0 0.33 0 0.25; i line:gray 0.5 0.33 0.5 0.25 | i line:gray -1 0.3 -0.5 1 0 0.3 0.5 1 1 0.3 | i dot:gray -.96 -.96 .03; i line:gray 0.150 -1.000 0.144 -0.880 0.125 -0.761 0.094 -0.645 0.051 -0.532 -0.004 -0.425 -0.070 -0.324 -0.145 -0.230 -0.230 -0.145 -0.324 -0.070 -0.425 -0.004 -0.532 0.051 -0.645 0.094 -0.761 0.125 -0.880 0.144 -1.000 0.150'],
-  104: [[[1.6, 1.6, 0, 0, 0, 'card_k'], [1.2, 1.2, 0, 0, 0, '+card_y']], 'hp -.45,.08 -.08,.08 -.08,.45 -.45,.45; hp .08,.08 .45,.08 .45,.45 .08,.45; hp -.45,-.45 -.08,-.45 -.08,-.08 -.45,-.08; hp .08,-.45 .45,-.45 .45,-.08 .08,-.08 | + 1 0,0 | t'],
-  105: [[[1.6, 1.6, 0, 0, 0, 'card_c'], [1.5, .2, 0, 0, 0, '+card_n']], '+ 1 0,.62 | f -1,.5 1,.5 0,.75/g'],
-  106: ['s', 'i line:gray 0.5 1 0.5 0.9; i line:gray 0.5 -1 0.5 -0.9; i line:gray -1 -0.4 -0.9 -0.4; i line:gray 1 -0.4 0.9 -0.4 | i line:gray 0.5 1 0.5 -1; i line:gray -1 -0.4 1 -0.4 | x .5,1 .5,-1 R; x -1,-.4 1,-.4 B']
+  96: [LET, 'cupH | n 1,-.7 -1,-.7 B 24 .2'], 97: [LET, 'f -1,.8 1,.8 T; f -1,.6 1,.6 0,.75; f -1,.4 1,.4 0,.55'], 98: ['s', 'p T B | o 1:58 x 61'], 99: ['d', 'kite; p R L; r 90; -f -.6,-.2 .5,-.2 0,-.05/1 | o 1:95 x 0 | o 1:150 | o 1:80'], 100: ['s', 'p B T']
 };
 /* the words for each step, where the "how to do it" text does not divide the same way as the folds. Steps are separated by |, as above */
 const SAY = {
@@ -69,9 +63,9 @@ const SAY = {
   61: "Curl one side over without pressing. Slide it until it covers exactly half of the paper that is left, then press. | Fold the other side over it. Its edge should line up with the first fold.",
   63: "Fold in half and unfold. Fold each edge to the middle and unfold. | Fold each edge to the nearest quarter line and to the far quarter line, unfolding every time.",
   65: "Fold a short edge down to lie along a long edge, making a triangle. | Cut off or tear along the strip that is left. | Unfold. You have a square.",
-  66: "Fold the square in half and mark the middle of the fold. | Fold the two sides over that point in three equal 60° wedges. | Cut straight across the wedges. | Open it out. It has six equal sides.",
-  67: "Fold the square in half. | From the middle of the folded edge, fold the half circle into five equal 36° wedges. Fold the outer wedge on each side forwards, then fold each side behind. | Cut at a right angle to one long edge of the wedge. A cut straight across would make ten sides. | Open it out. It has five equal sides.",
-  68: "Fold the square in half and in half again. Then fold it once more from the center, corner to corner. | Measure from the center along the straight edge of the sheet. Mark the same length on the long folded edge, and cut off the tip there at a right angle to that edge. | Open it out. It has eight equal sides.",
+  66: "Fold the square in half and mark the middle of the fold. | Fold the two sides over that point in three equal 60° wedges. | Cut straight across the wedges. | Open it out.",
+  67: "Fold the square in half. | From the middle of the folded edge, fold the half circle into five equal 36° wedges. Fold the outer wedge on each side forwards, then fold each side behind. | Cut at a right angle to one long edge of the wedge. A cut straight across would make ten sides. | Open it out.",
+  68: "Fold the square in half and in half again. Then fold it once more from the center, corner to corner. | Measure from the center along the straight edge of the sheet. Mark the same length on the long folded edge, and cut off the tip there at a right angle to that edge. | Open it out.",
   69: "Fold a square in half edge to edge, crease hard, and unfold. | Cut along the fold.",
   70: "Mark both ends of the sheet with the same width, and crease or rule between the marks. | Cut along each line with a knife and ruler.",
   71: "Make a waterbomb base[47]. Fold its loose corners up to the top point, front and back. | Loosen the edges with a finger, form a ring with your lips around the small hole, and blow in short puffs while easing the sides out.",
@@ -89,13 +83,7 @@ const SAY = {
   93: "Tie a pentagon knot[92] loosely in one end. | Pull it snug and press it flat. | Fold the long tail over each edge of the pentagon in turn. It finds its own direction. Tuck the end under the last layer.",
   96: "Start with a finished wing. Here two edges are folded in to the middle. | Set the wings to a slight upward V. Bend the back edges up a hair if it dives, or down if it stalls. Correct turns with one side only.",
   98: "Fold the sheet in half. | Open the bottom edges or legs into a wider base, set the model down, and bend the base until it stops leaning.",
-  99: "Make a kite[44], fold it in half, and crease the hinge line hard. | Lift the moving part on its hinge. | Work it back and forth until it moves easily. | Hold where the step says, and pull or press the moving part.",
-  101: "Mark both ends of the line and lay a ruler along it. | Run a blunt point along the ruler and press hard. An empty ballpoint pen or a butter knife works well. Dent the paper without cutting it. | Bend the paper along the dent, first one way and then the other, so that it moves freely.",
-  102: "Draw the outline and lay the sheet on a cutting mat. | Cut along a metal ruler with a sharp blade. Make two or three light cuts, not one hard one, and keep your fingers away from the front of the blade. Children need an adult for this.",
-  103: "Measure along two opposite edges and make a small mark at each place. | Join the marks with a ruler and a pencil. | For a curve, tie a pencil to a string. Hold the end of the string still and swing the pencil round with the string tight.",
-  104: "Cut out the shapes first and lay the sheet face down. | Put a thin line of glue around the openings. Lay one piece of tissue over all of them and smooth it from the middle outwards. | Turn the sheet over. The color shows through the openings.",
-  105: "Cut a strip of card a little shorter than the edge. Glue it on the inside, just below the edge and clear of the folds. | Fold the edge down over it, if there is paper to spare, and press. Where card does not fit, use strong tape in the same way.",
-  106: "Start from a square corner of the sheet. Measure along the edges and mark each cut at two places. | Join the marks with a ruler. | Cut along the lines."
+  99: "Make a kite[44], fold it in half, and crease the hinge line hard. | Lift the moving part on its hinge. | Work it back and forth until it moves easily. | Hold where the step says, and pull or press the moving part."
 };
 /* share the sentences of a text over n steps */
 const spread = (t, n) => { const s = t.split(/(?<=[.!?])\s+(?=[A-Z0-9])/), out = []; for (let i = 0; i < n; i++) out.push(i === n - 1 ? s.slice(i).join(' ') || s[s.length - 1] : s[i] || s[s.length - 1]); return out; };
