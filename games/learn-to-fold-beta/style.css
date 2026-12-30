@@ -61,8 +61,8 @@ button:disabled{cursor:default;color:var(--pencil);opacity:.6}
 .m{aspect-ratio:210/216;min-height:0;position:relative;padding:0;display:block;outline-offset:-5px;-webkit-tap-highlight-color:transparent}
 .m i{position:absolute;inset:0 0 14.815% 0;background-size:1000% 500%;transform-origin:50% 96%}
 .m .photo{inset:26% 14% 16% 14%;border:4px solid #fff;box-shadow:0 2px 6px #0006;background-color:var(--oak);background-origin:border-box}
-.m b{position:absolute;left:50%;bottom:7.4%;transform:translate(-50%,50%);max-width:94%;padding:0 9px;background:#fcfcfa;color:#1c2733;font-weight:700;font-size:clamp(12.5px,calc(100cqw/var(--n)*.077),18px);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 2px #1c0d0499}
-.m:hover b,.m:focus-visible b{background:#1c2733;color:#fff;overflow:visible;max-width:none;z-index:1}.m:active i{transform:scale(.97)}
+.m b{position:absolute;left:50%;bottom:7.4%;transform:translate(-50%,50%);max-width:94%;padding:0 9px;background:#fcfcfa;color:#1c2733;font-weight:700;font-size:clamp(12.5px,calc(100cqw/var(--n)*.077),18px);line-height:1.18;padding-block:.16em;width:max-content;text-wrap:balance;box-shadow:0 1px 2px #1c0d0499}
+.m:hover b,.m:focus-visible b{background:#1c2733;color:#fff;z-index:1}.m:active i{transform:scale(.97)}
 .m.done b::before{content:"\2713";font-weight:900;margin-right:6px}
 #none,#trouble{padding-block:var(--s4)}#none{padding-block:var(--s5) 80px;font-size:20px}#none button,#trouble button{margin-top:var(--s3);border:2px solid var(--ink)}
 #trouble{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4);border-top:2px solid var(--ink)}#trouble button{margin:0}
@@ -94,7 +94,7 @@ button:disabled{cursor:default;color:var(--pencil);opacity:.6}
 #refs{display:flex;flex-wrap:wrap;gap:0 var(--s3);margin-top:2px}#refs button{padding:0;font-size:15px;text-decoration:underline 2px;text-underline-offset:4px}#refs button::before{content:"How to: ";font-weight:500}#refs button:hover{background:var(--ink);color:var(--leaf)}
 #ctl{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s2);margin-top:var(--s3)}
 #ctl button{min-height:60px;padding:0 18px;border:2px solid var(--ink);font-size:17px}#ctl button:hover:not(:disabled){background:var(--ink);color:var(--leaf)}
-#ctl .main{background:var(--ink);color:var(--leaf);font-size:19px}#ctl .main:hover:not(:disabled){background:var(--leaf);color:var(--ink)}#ctl button:disabled{border-color:var(--rule)}#ctl .main:disabled{background:none;color:var(--pencil)}#play{min-width:104px}
+#ctl .main{padding-inline:6px;background:var(--ink);color:var(--leaf);font-size:19px}#ctl .main:hover:not(:disabled){background:var(--leaf);color:var(--ink)}#ctl button:disabled{border-color:var(--rule)}#ctl .main:disabled{background:none;color:var(--pencil)}#play{min-width:104px}
 /* the slider is the edge of a pleated strip: one pleat for each step; the handle is a little sheet standing on its corner */
 #bar{--n:7;--at:0;appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:var(--s1) 0 0;background:none;cursor:pointer;display:block}
 #bar::-webkit-slider-runnable-track{height:14px;background:linear-gradient(var(--ink),var(--ink)) 10px 100%/calc((100% - 20px)*var(--at)/var(--n)) 5px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px calc((100% - 2px)/var(--n))) 9px 0/calc(100% - 18px) 100% no-repeat,linear-gradient(var(--ink),var(--ink)) 9px 100%/calc(100% - 18px) 2px no-repeat}
@@ -142,14 +142,18 @@ button:disabled{cursor:default;color:var(--pencil);opacity:.6}
   :root{--t-say:22px;--t-num:60px;--t-name:28px}#count{width:68px}#ctl button{min-height:54px}
   .big #panel{display:flex;align-items:stretch;padding:var(--s3) 16px 20px}.big #now{min-height:0}.big #ctl{margin-top:var(--s3)}.big #bar{order:3}.big #count b{font-size:52px}
 }
+/* nobody can drag a row with a mouse: there it goes on to a second line instead of being cut off */
+@media(min-width:861px),(hover:hover) and (pointer:fine){#kinds,#lev{flex-wrap:wrap;overflow:visible}#kinds{gap:2px var(--s3)}}
 @media(max-width:860px){#top{grid-template-columns:minmax(0,1fr);padding-top:var(--s3);gap:var(--s3)}#mast{grid-row:auto;width:auto}#kinds,#lev{margin-inline:-16px;padding-inline:16px}#kinds{gap:var(--s3)}}
 @media(max-width:560px){#find{flex-wrap:wrap;padding-block:var(--s2)}#q{flex-basis:100%;font-size:18px;min-height:44px}#shelf{flex:1;width:auto;min-height:44px}#lucky{min-height:44px;padding:0 var(--s2)}.sign{height:50px;scroll-margin-top:120px}.sign h2{font-size:18px}#go{grid-template-columns:minmax(0,1fr)}
-  #ctl button{padding:0 11px;font-size:16px}#ctl .main{font-size:17px}#play{min-width:88px}#sheet{grid-template-columns:minmax(0,1fr)}#papers{grid-template-columns:repeat(auto-fill,44px)}#crease{max-height:260px}}
+  .row svg{width:18px}#ctl button{padding:0 11px;font-size:16px}#ctl .main{font-size:17px}#play{min-width:88px}#sheet{grid-template-columns:minmax(0,1fr)}#papers{grid-template-columns:repeat(auto-fill,44px)}#crease{max-height:260px}}
 /* a phone on its side: the table on the left, only the step and the buttons beside it */
 @media(max-height:560px) and (min-width:640px){
   :root{--t-say:20px;--t-num:46px;--t-name:22px;--t-body:15.5px}#lesson{grid-template-columns:minmax(0,1fr) clamp(320px,40vw,440px)}#strip button{width:76px}#strip b{line-height:17px;min-width:18px;font-size:12px}
   #panel{padding:4px 16px 0}#title{margin-top:0}#about{display:none}#now{margin-top:6px;padding-top:8px;min-height:140px}#count{width:54px}#say.long{font-size:17px}
   #ctl{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:8px 16px 20px;background:var(--leaf);border-top:1px solid var(--rule)}#ctl button{min-height:46px;padding:0 10px;font-size:15px}#ctl .main{font-size:16px}#play{min-width:80px}#need{padding-bottom:var(--s3)}
-  .big #panel{padding:8px 16px 18px;grid-template-columns:minmax(0,1fr) minmax(320px,1fr);column-gap:var(--s4)}.big #ctl{position:static;margin:0;padding:0;border:0}.big #count b{font-size:38px}.big #hint{display:none}.big #now{min-height:0}
+  .row svg{width:18px}.big #panel{padding:8px 16px 18px;grid-template-columns:minmax(0,1fr) minmax(320px,1fr);column-gap:var(--s4)}.big #ctl{position:static;margin:0;padding:0;border:0}.big #count b{font-size:38px}.big #hint{display:none}.big #now{min-height:0}
 }
+/* on narrow phones the credit line takes two rows: keep the buttons above it */
+@media(max-width:430px){#lesson:not(.big) #ctl,.big #panel{padding-bottom:max(34px,env(safe-area-inset-bottom))}#ctl .main{padding-inline:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

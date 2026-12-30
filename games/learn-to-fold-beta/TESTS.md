@@ -1,3 +1,27 @@
+# Bug search, December 29, 2026
+
+Every model was folded through every move, every step's words were checked, and the app was used like a person would at twelve screen sizes. All 29 checks of the fixed app passed.
+
+| Found | Fixed |
+|---|---|
+| With the app open in two tabs, one tab wiped out what was finished in the other | Both tabs keep everything, and each shows it at once |
+| "You have folded" was out of date after coming back from a lesson | Counted again every time |
+| No 3D in the browser: "Repeat this fold" left the button stuck on Pause | It no longer starts playing |
+| Arrow keys on the slider moved a thousandth of a fold | They move one step |
+| 52 steps in 45 technique lessons repeated the words of the step before, and more were one step out | 60 lessons have their own words for each step (`SAY` in `techs.js`) |
+| Four technique steps showed raw numbers such as "[7]" | They are links to that technique |
+| Pentagon from a square made ten sides, octagon made uneven corners | Five equal sides and eight equal sides |
+| Cutting strips cut nothing, Slit cut removed half the sheet, Pull into shape opened the model, Color change hid the color again, Blunting fold went to the front | Each shows what its words say. Six shelf pictures redrawn |
+| Search: "dogs", "butterflies", "jack-o-lantern", "star!" and "technique" found nothing, "airplane" found 15 of 500, "ant" showed Croissant first | Plurals, signs and accents work, airplanes and techniques are found, whole words come first |
+| "Show everything" threw away what was typed | It stays if it is found on another shelf |
+| Long names on the shelves were cut off | They go on to a second line |
+| Airplanes was cut off in the top menu on a laptop, with no way to scroll there with a mouse | The row wraps |
+| Narrow phones: the credit line covered the lesson buttons | The buttons stand above it |
+| The turn-over arrow fell outside the small step pictures | It is drawn inside |
+| Four shelves with one or two models repeated a bigger shelf | Joined to it |
+
+Tested in Chrome on a computer without a graphics card. Real phones, Safari and Firefox were not tested.
+
 # Test results, December 28, 2026
 
 **Original: 107 of 131 passed. Beta: 144 of 144 passed** (the same 131 checks, plus 13 for the Beta alone).
